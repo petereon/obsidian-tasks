@@ -67,7 +67,12 @@ describe("formatDone", () => {
     expect(out).toBe(at(7).toLocaleDateString(undefined, { day: "numeric", month: "short" }));
     expect(out).not.toMatch(/:/);
   });
-  it("adds the year when it differs", () => {
+  it("adds the year when it differs but is under a year", () => {
     expect(formatDone(new Date(2025, 11, 1), now)).toMatch(/2025/);
+  });
+  it("counts whole years from 365 days on", () => {
+    expect(formatDone(new Date(2025, 5, 15), now)).toBe("a year ago");
+    expect(formatDone(new Date(2025, 0, 1), now)).toBe("a year ago");
+    expect(formatDone(new Date(2023, 5, 15), now)).toBe("3 years ago");
   });
 });
