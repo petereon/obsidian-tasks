@@ -1,4 +1,4 @@
-import { formatDue } from "../src/formatDue";
+import { formatDone, formatDue } from "../src/formatDue";
 
 const TODAY = new Date(2025, 5, 15, 12, 0, 0);
 
@@ -50,5 +50,24 @@ describe("formatDue", () => {
   it("formats future date with time", () => {
     const due = new Date(2025, 5, 25, 8, 5, 0);
     expect(formatDue(due, true, TODAY)).toBe("Jun 25 08:05");
+  });
+});
+
+describe("formatDone", () => {
+  const now = new Date(2026, 5, 15, 12, 0);
+  const at = (d: number, h = 9) => new Date(2026, 5, d, h, 30);
+  it("uses relative words up to a week", () => {
+    expect(formatDone(at(15), now)).toBe("today");
+    expect(formatDone(at(14, 23), now)).toBe("yesterday");
+    expect(formatDone(at(12), now)).toBe("3 days ago");
+    expect(formatDone(at(8), now)).toBe("7 days ago");
+  });
+  it("uses a local date without time beyond a week", () => {
+    const out = formatDone(at(7), now);
+    expect(out).toBe(at(7).toLocaleDateString(undefined, { day: "numeric", month: "short" }));
+    expect(out).not.toMatch(/:/);
+  });
+  it("adds the year when it differs", () => {
+    expect(formatDone(new Date(2025, 11, 1), now)).toMatch(/2025/);
   });
 });

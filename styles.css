@@ -323,6 +323,15 @@
   min-width: 0;
 }
 
+/* Narrow panel: keep the task text readable by stacking meta + file under it */
+@container (max-width: 300px) {
+  .tasks-item { flex-wrap: wrap; }
+  .tasks-item__text { flex-basis: calc(100% - 28px); }
+  .tasks-item__meta:not(:empty),
+  .tasks-item__file { margin-left: 24px; }
+  .tasks-item__file { max-width: none; flex: 1; }
+}
+
 .tasks-item__file-name {
   overflow: hidden;
   text-overflow: ellipsis;

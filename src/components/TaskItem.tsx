@@ -1,7 +1,7 @@
 import React from "react";
 import { TFile } from "obsidian";
 import type { Task } from "../types";
-import { formatDue } from "../formatDue";
+import { formatDone, formatDue } from "../formatDue";
 import { setDueDate } from "../TaskToggler";
 import { DueDateModal } from "../modals/DueDateModal";
 import { useApp } from "./AppContext";
@@ -120,9 +120,7 @@ export function TaskItem({ task, completed = false, onToggle, onSkip, indent = 0
   }
 
   const dueLabel = formatDue(task.due, task.hasTime);
-  const doneLabel = task.completedAt
-    ? `done ${String(task.completedAt.getHours()).padStart(2, "0")}:${String(task.completedAt.getMinutes()).padStart(2, "0")}`
-    : null;
+  const doneLabel = task.completedAt ? `done ${formatDone(task.completedAt)}` : null;
 
   const style =
     indent > 0 ? ({ "--tasks-indent": `${indent * 18}px` } as React.CSSProperties) : undefined;

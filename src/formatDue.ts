@@ -22,3 +22,17 @@ export function formatDue(
   const month = due.toLocaleString("en-US", { month: "short" });
   return `${month} ${due.getDate()}${timeSuffix}`;
 }
+
+/** "today" / "yesterday" / "N days ago" up to a week, then a plain local date (no time). */
+export function formatDone(done: Date, now: Date = new Date()): string {
+  const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOf(now) - startOf(done)) / 86_400_000);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days <= 7) return `${days} days ago`;
+  return done.toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    ...(done.getFullYear() !== now.getFullYear() && { year: "numeric" }),
+  });
+}
