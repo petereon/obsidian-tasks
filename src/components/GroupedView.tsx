@@ -16,6 +16,8 @@ export interface SectionProps {
   tasks: Task[];
   defaultOpen: boolean;
   completed?: boolean;
+  /** Tint the count red (Overdue). */
+  urgent?: boolean;
   childrenByParent: Map<string, Task[]>;
   onToggle: (task: Task) => void;
   onSkip?: (task: Task) => void;
@@ -26,6 +28,7 @@ export function Section({
   tasks,
   defaultOpen,
   completed = false,
+  urgent = false,
   childrenByParent,
   onToggle,
   onSkip,
@@ -33,17 +36,17 @@ export function Section({
   const [open, setOpen] = useState(defaultOpen);
 
   return (
-    <div className="tasks-section">
+    <div className={`tasks-section${open ? " tasks-section--open" : ""}${urgent ? " tasks-section--urgent" : ""}`}>
       <button
         className="tasks-section__header"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
       >
-        <span className="tasks-section__arrow">{open ? "▼" : "▶"}</span>
+        <span className="tasks-section__arrow">▶</span>
         <span className="tasks-section__label">{label}</span>
         <span className="tasks-section__count">{tasks.length}</span>
       </button>
-      {open && (
+      <div className="tasks-section__collapse" inert={!open}>
         <div className="tasks-section__body">
           {tasks.map((task) => (
             <TaskTree
@@ -57,7 +60,7 @@ export function Section({
             />
           ))}
         </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -109,6 +112,7 @@ export function GroupedView({ activeTasks, completedTodayTasks, childrenByParent
           label="OVERDUE"
           tasks={overdue}
           defaultOpen={true}
+          urgent
           childrenByParent={childrenByParent}
           onToggle={onToggle}
           onSkip={onSkip}

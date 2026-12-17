@@ -239,6 +239,16 @@ export function TaskPanel({ store, onRefresh }: Props) {
   );
   const allCompletedTasks = visibleTopLevel.filter((t) => t.completed && t.completedAt !== undefined);
 
+  const searching = query.trim().length > 0;
+  let emptyMessage: string | null = null;
+  if (mode === "history" ? allCompletedTasks.length === 0 : (mode === "grouped" || mode === "flat") && activeTasks.length + completedTodayTasks.length === 0) {
+    emptyMessage = searching
+      ? `No tasks match "${query.trim()}".`
+      : mode === "history"
+        ? "Nothing completed yet. Finished tasks show up here."
+        : "Nothing to do. Add a task with Quick add.";
+  }
+
   return (
     <div className="tasks-panel">
       <div className="tasks-panel__header">
@@ -282,7 +292,8 @@ export function TaskPanel({ store, onRefresh }: Props) {
         </button>
       </div>
       <div className="tasks-panel__body">
-        {mode === "grouped" && (
+        {emptyMessage && <div className="tasks-empty">{emptyMessage}</div>}
+        {!emptyMessage && mode === "grouped" && (
           <GroupedView
             activeTasks={activeTasks}
             completedTodayTasks={completedTodayTasks}
@@ -291,7 +302,7 @@ export function TaskPanel({ store, onRefresh }: Props) {
             onSkip={(t) => void handleSkip(t)}
           />
         )}
-        {mode === "flat" && (
+        {!emptyMessage && mode === "flat" && (
           <FlatView
             activeTasks={activeTasks}
             completedTodayTasks={completedTodayTasks}
@@ -308,7 +319,7 @@ export function TaskPanel({ store, onRefresh }: Props) {
             onSkip={(t) => void handleSkip(t)}
           />
         )}
-        {mode === "history" && (
+        {!emptyMessage && mode === "history" && (
           <HistoryView
             completedTasks={allCompletedTasks}
             childrenByParent={childrenByParent}

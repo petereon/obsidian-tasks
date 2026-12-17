@@ -210,6 +210,37 @@
 
 .tasks-section__arrow {
   font-size: 9px;
+  transition: transform 150ms ease;
+}
+
+.tasks-section--open .tasks-section__arrow {
+  transform: rotate(90deg);
+}
+
+/* Collapse: animate height via grid rows; inert hides collapsed items from focus */
+.tasks-section__collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 150ms ease;
+}
+
+.tasks-section--open > .tasks-section__collapse {
+  grid-template-rows: 1fr;
+}
+
+.tasks-section__collapse > .tasks-section__body {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.tasks-section--urgent .tasks-section__count {
+  color: var(--color-red);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tasks-section__arrow,
+  .tasks-section__collapse { transition: none; }
 }
 
 .tasks-section__label {
@@ -234,6 +265,15 @@
 
 .tasks-item:hover {
   background: var(--background-secondary);
+}
+
+/* Priority edge bar: width differs too so it isn't colour-only */
+.tasks-item--high {
+  box-shadow: inset 3px 0 0 var(--color-red);
+}
+
+.tasks-item--medium {
+  box-shadow: inset 2px 0 0 var(--color-orange, var(--color-yellow));
 }
 
 .tasks-item__checkbox {
@@ -284,24 +324,6 @@
   align-items: center;
   color: var(--text-faint);
   flex-shrink: 0;
-}
-
-.tasks-item__priority {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-.tasks-item__priority--high {
-  color: var(--color-red);
-}
-
-.tasks-item__priority--medium {
-  color: var(--color-orange, var(--color-yellow));
-}
-
-.tasks-item__priority--low {
-  color: var(--text-faint);
 }
 
 .tasks-item__skip {
