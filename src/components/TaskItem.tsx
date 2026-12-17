@@ -4,7 +4,7 @@ import type { Task } from "../types";
 import { formatDone, formatDue } from "../formatDue";
 import { resolveNaturalDate } from "../naturalDate";
 import { sourceTrail } from "../sourceTrail";
-import { scheduleTask, setAnytime, setPriority, setStatus, setDueDate } from "../TaskToggler";
+import { moveDue, setAnytime, setPriority, setStatus, setDueDate } from "../TaskToggler";
 import { DueDateModal } from "../modals/DueDateModal";
 import { useApp } from "./AppContext";
 import { InlineText } from "./InlineText";
@@ -95,10 +95,10 @@ export function TaskItem({ task, completed = false, indent = 0, parentText, prog
     }).open();
   }
 
-  function plan(word: string) {
+  function dueOn(word: string) {
     const file = fileOf();
     const date = resolveNaturalDate(word, new Date());
-    if (file && date) void scheduleTask(app.vault, file, task.line, date);
+    if (file && date) void moveDue(app.vault, file, task.line, date);
   }
 
   function openMenu(e: React.MouseEvent) {
@@ -107,7 +107,7 @@ export function TaskItem({ task, completed = false, indent = 0, parentText, prog
     const menu = new Menu();
     const item = (title: string, icon: string, run: () => void) =>
       menu.addItem((i) => i.setTitle(title).setIcon(icon).onClick(run));
-    item("Plan for next week", "calendar-clock", () => plan("next week"));
+    item("Due next week", "calendar-clock", () => dueOn("next week"));
     item("Set due date…", "calendar", () => openDueDateEditor());
     menu.addSeparator();
     item("Priority: high", "flag", () => void setPriority(app.vault, file, task.line, "high"));
@@ -128,7 +128,6 @@ export function TaskItem({ task, completed = false, indent = 0, parentText, prog
   const today = startOfDay(new Date());
   const overdue = !checked && task.due !== null && startOfDay(task.due) < today;
   const dueLabel = formatDue(task.due, task.hasTime);
-  const scheduledLabel = task.scheduled ? formatDue(task.scheduled, false) : "";
   const doneLabel = task.completedAt ? `done ${formatDone(task.completedAt)}` : null;
 
   const trail = sourceTrail(task, parentText, { hideNote: task.filePath === hideNoteFor });
@@ -199,7 +198,6 @@ export function TaskItem({ task, completed = false, indent = 0, parentText, prog
               {dueLabel}
             </span>
           )}
-          {!doneLabel && scheduledLabel && <span className="tasks-item__scheduled">planned {scheduledLabel}</span>}
         </div>
       </div>
       {!checked && (
@@ -209,10 +207,10 @@ export function TaskItem({ task, completed = false, indent = 0, parentText, prog
               <SkipIcon />
             </button>
           )}
-          <button className="tasks-item__action" aria-label="Plan for today" onClick={() => plan("today")}>
+          <button className="tasks-item__action" aria-label="Due today" onClick={() => dueOn("today")}>
             Today
           </button>
-          <button className="tasks-item__action" aria-label="Plan for tomorrow" onClick={() => plan("tomorrow")}>
+          <button className="tasks-item__action" aria-label="Due tomorrow" onClick={() => dueOn("tomorrow")}>
             Tomorrow
           </button>
           <button className="tasks-item__action" aria-label="More actions" onClick={openMenu}>

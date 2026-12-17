@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Notice, TFile, setIcon, type App } from "obsidian";
 import type { Task } from "../types";
 import type { TaskStore } from "../TaskStore";
-import { advanceRecurringTask, scheduleTask, toggleTask, toggleTaskCascade } from "../TaskToggler";
+import { advanceRecurringTask, moveDue, toggleTask, toggleTaskCascade } from "../TaskToggler";
 import { nextOccurrence } from "../Recurrence";
 import { formatDue } from "../formatDue";
 import { matchesQuery } from "../searchQuery";
@@ -27,8 +27,8 @@ const TABS: { view: ViewId; label: string; icon: string }[] = [
 ];
 
 const EMPTY: Record<ViewId, string> = {
-  today: "Nothing due or planned for today.",
-  upcoming: "Nothing scheduled ahead.",
+  today: "Nothing due today.",
+  upcoming: "Nothing due ahead.",
   inbox: "Inbox is empty. Capture a task with +.",
   browse: "Nothing to do. Add a task with +.",
 };
@@ -177,7 +177,7 @@ function OverdueActions({ tasks }: { tasks: Task[] }) {
     if (!date) return;
     for (const t of tasks) {
       const file = app.vault.getAbstractFileByPath(t.filePath);
-      if (file instanceof TFile) void scheduleTask(app.vault, file, t.line, date);
+      if (file instanceof TFile) void moveDue(app.vault, file, t.line, date);
     }
     setOpen(false);
   }

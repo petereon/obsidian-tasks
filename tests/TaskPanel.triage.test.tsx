@@ -23,7 +23,7 @@ describe("triage", () => {
     expect(screen.getByText("First")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Today/ }));
     await flush();
-    expect(writes[0]).toBe("- [ ] First [scheduled:: 2026-03-10]");
+    expect(writes[0]).toBe("- [ ] First [due:: 2026-03-10]");
     expect(screen.getByText("2 of 2")).not.toBeNull();
     expect(screen.getByText("Second")).not.toBeNull();
   });
@@ -71,8 +71,8 @@ describe("overdue", () => {
     await flush();
     await flush();
     expect(writes).toHaveLength(2);
-    expect(writes[0]).toBe("- [ ] Late one [due:: 2026-03-11] [scheduled:: 2026-03-11]");
-    expect(writes[1]).toBe("- [ ] Late two [due:: 2026-03-11] [scheduled:: 2026-03-11]");
+    expect(writes[0]).toBe("- [ ] Late one [due:: 2026-03-11]");
+    expect(writes[1]).toBe("- [ ] Late two [due:: 2026-03-11]");
   });
 });
 

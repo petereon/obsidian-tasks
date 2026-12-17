@@ -1,7 +1,7 @@
 import type { TFile, Vault } from "obsidian";
 import { DUE_REGEX, DUE_REGEX_GLOBAL, formatDueAnnotation, parseDue } from "./dueDate";
 import { formatPriorityAnnotation, PRIORITY_REGEX_GLOBAL, type Priority } from "./priority";
-import { ANYTIME_ANNOTATION, ANYTIME_REGEX_GLOBAL, formatScheduledAnnotation, SCHEDULED_REGEX_GLOBAL } from "./scheduled";
+import { ANYTIME_ANNOTATION, ANYTIME_REGEX_GLOBAL } from "./anytime";
 import { STATUS_CHAR, type TaskStatus } from "./status";
 
 const DONE_ANNOTATION_REGEX = /\s*\[done::\s*\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}\]/g;
@@ -153,18 +153,14 @@ export async function setPriority(vault: Vault, file: TFile, line: number, prior
   });
 }
 
-// Plan a task for `day`. A deadline earlier than that day would contradict the
-// plan, so it moves to `day` (keeping its time of day); a later one stays.
-export async function scheduleTask(vault: Vault, file: TFile, line: number, day: Date): Promise<void> {
+// Move a task's deadline to `day`, keeping any time of day. An undated task gets one.
+export async function moveDue(vault: Vault, file: TFile, line: number, day: Date): Promise<void> {
   await editLine(vault, file, line, (text) => {
     const { due, hasTime } = parseDue(text);
-    let updated = trimEnd(text.replace(SCHEDULED_REGEX_GLOBAL, "").replace(ANYTIME_REGEX_GLOBAL, ""));
-    const dayStart = new Date(day.getFullYear(), day.getMonth(), day.getDate());
-    if (due && new Date(due.getFullYear(), due.getMonth(), due.getDate()) < dayStart) {
-      const moved = new Date(dayStart);
-      if (hasTime) moved.setHours(due.getHours(), due.getMinutes());
-      updated = updated.replace(DUE_REGEX, formatDueAnnotation(moved, hasTime));
-    }
-    return `${updated} ${formatScheduledAnnotation(day)}`;
+    const moved = new Date(day.getFullYear(), day.getMonth(), day.getDate());
+    if (due && hasTime) moved.setHours(due.getHours(), due.getMinutes());
+    const base = trimEnd(text.replace(ANYTIME_REGEX_GLOBAL, ""));
+    const annotation = formatDueAnnotation(moved, hasTime);
+    return due ? base.replace(DUE_REGEX, annotation) : `${base} ${annotation}`;
   });
 }

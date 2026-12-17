@@ -5,7 +5,6 @@ import { AppContext } from "../../src/components/AppContext";
 import { TaskPanel } from "../../src/components/TaskPanel";
 import { TaskStore } from "../../src/TaskStore";
 import { formatDueAnnotation } from "../../src/dueDate";
-import { formatScheduledAnnotation } from "../../src/scheduled";
 import { STATUS_CHAR } from "../../src/status";
 import type { Task } from "../../src/types";
 
@@ -21,7 +20,6 @@ export function makeTask(o: Partial<Task> & { text: string }): Task {
     hasTime: false,
     completed: false,
     status: "open",
-    scheduled: null,
     anytime: false,
     filePath: "a.md",
     fileName: "a",
@@ -53,7 +51,6 @@ export function renderPanel(tasks: Task[], opts: PanelOptions = {}) {
     const doc = docs.get(t.filePath) ?? [];
     const ann = [
       t.due ? formatDueAnnotation(t.due, t.hasTime) : "",
-      t.scheduled ? formatScheduledAnnotation(t.scheduled) : "",
       t.anytime ? "[anytime::]" : "",
     ].filter(Boolean);
     doc[t.line] = [`- [${STATUS_CHAR[t.status]}] ${t.text}`, ...ann].join(" ");

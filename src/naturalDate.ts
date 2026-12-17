@@ -1,4 +1,4 @@
-import { formatScheduledAnnotation } from "./scheduled";
+import { formatDueAnnotation } from "./dueDate";
 
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
@@ -16,14 +16,14 @@ const KEYWORD = "today|tomorrow|next week|" + WEEKDAYS.join("|");
 const LEADING = new RegExp(`^(${KEYWORD})\\s+(.+)$`, "i");
 const TRAILING = new RegExp(`^(.+?)\\s+(${KEYWORD})$`, "i");
 
-// "Call dentist tomorrow" -> "Call dentist [scheduled:: 2026-03-11]". Only a keyword at
+// "Call dentist tomorrow" -> "Call dentist [due:: 2026-03-11]". Only a keyword at
 // the very start or end counts, and nothing changes if a date is already written.
 export function applyNaturalDate(text: string, now: Date = new Date()): string {
-  if (/\[(?:due|scheduled)::/.test(text)) return text;
+  if (/\[due::/.test(text)) return text;
   const trimmed = text.trim();
   const m = trimmed.match(TRAILING) ?? trimmed.match(LEADING);
   if (!m) return text;
   const [rest, word] = TRAILING.test(trimmed) ? [m[1], m[2]] : [m[2], m[1]];
   const date = resolveNaturalDate(word.toLowerCase(), now);
-  return date ? `${rest.trim()} ${formatScheduledAnnotation(date)}` : text;
+  return date ? `${rest.trim()} ${formatDueAnnotation(date, false)}` : text;
 }

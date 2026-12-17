@@ -29,7 +29,7 @@ export interface DisplaySection {
   urgent: boolean;
 }
 
-const planAt = (t: Task) => (t.scheduled ?? t.due)?.getTime() ?? Infinity;
+const planAt = (t: Task) => t.due?.getTime() ?? Infinity;
 
 const SORTERS: Record<SortBy, ((a: Task, b: Task) => number) | null> = {
   plan: null, // buildView already orders by plan; keep it stable
@@ -86,9 +86,9 @@ export function listWithInheritedPlan(tasks: Task[]): Task[] {
   const byId = new Map(tasks.map((t) => [t.id, t]));
   const effective = (t: Task): Task => {
     const parent = t.parentId ? byId.get(t.parentId) : undefined;
-    if (!parent || t.due || t.scheduled || t.anytime) return t;
+    if (!parent || t.due || t.anytime) return t;
     const p = effective(parent);
-    return { ...t, due: p.due, hasTime: p.hasTime, scheduled: p.scheduled, anytime: p.anytime };
+    return { ...t, due: p.due, hasTime: p.hasTime, anytime: p.anytime };
   };
   return tasks.map(effective);
 }

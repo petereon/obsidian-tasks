@@ -13,7 +13,6 @@ function task(o: Partial<Task> & { text: string }): Task {
     hasTime: false,
     completed: false,
     status: "open",
-    scheduled: null,
     anytime: false,
     filePath: "a.md",
     fileName: "a",
@@ -32,37 +31,17 @@ const texts = (view: ViewId, tasks: Task[]) =>
   Object.fromEntries(buildView(view, tasks, now).map((s) => [s.id, s.tasks.map((t) => t.text)]));
 
 describe("Today view", () => {
-  it("separates missed deadlines from what is planned for today", () => {
+  it("separates missed deadlines from what is due today", () => {
     const tasks = [
       task({ text: "missed", due: day(9) }),
       task({ text: "due today", due: day(10) }),
-      task({ text: "planned earlier", scheduled: day(8) }),
-      task({ text: "planned today", scheduled: day(10) }),
     ];
-    expect(texts("today", tasks)).toEqual({
-      overdue: ["missed"],
-      today: ["planned earlier", "due today", "planned today"],
-    });
-  });
-
-  it("does not call a past scheduled date overdue", () => {
-    const sections = buildView("today", [task({ text: "x", scheduled: day(1) })], now);
-    expect(sections).toHaveLength(1);
-    expect(sections[0]).toMatchObject({ id: "today", urgent: false });
+    expect(texts("today", tasks)).toEqual({ overdue: ["missed"], today: ["due today"] });
   });
 
   it("flags only the overdue section as urgent", () => {
     const sections = buildView("today", [task({ text: "x", due: day(9) })], now);
     expect(sections[0]).toMatchObject({ id: "overdue", label: "Overdue", urgent: true });
-  });
-
-  it("treats a missed deadline as overdue even when planned for later", () => {
-    const tasks = [task({ text: "late but replanned", scheduled: day(12), due: day(9) })];
-    expect(texts("today", tasks)).toEqual({ overdue: ["late but replanned"] });
-  });
-
-  it("keeps a task planned today with a later deadline in Today", () => {
-    expect(texts("today", [task({ text: "t", scheduled: day(10), due: day(15) })])).toEqual({ today: ["t"] });
   });
 
   it("excludes future, undated, waiting and closed tasks", () => {
@@ -75,24 +54,25 @@ describe("Today view", () => {
     expect(buildView("today", tasks, now)).toEqual([]);
   });
 
-  it("orders by planned day, then priority", () => {
+  it("orders by due date, then priority", () => {
     const tasks = [
-      task({ text: "today high", scheduled: day(10), priority: "high" }),
-      task({ text: "earlier low", scheduled: day(8), priority: "low" }),
-      task({ text: "earlier high", scheduled: day(8), priority: "high" }),
+      task({ text: "today high", due: day(10), priority: "high" }),
+      task({ text: "earlier low", due: day(8), priority: "low" }),
+      task({ text: "earlier high", due: day(8), priority: "high" }),
     ];
-    expect(texts("today", tasks).today).toEqual(["earlier high", "earlier low", "today high"]);
+    expect(texts("today", tasks).overdue).toEqual(["earlier high", "earlier low"]);
+    expect(texts("today", tasks).today).toEqual(["today high"]);
   });
 });
 
 describe("Upcoming view", () => {
-  it("lists tasks planned or due after today in date order", () => {
+  it("lists tasks due after today in date order", () => {
     const tasks = [
       task({ text: "due 14", due: day(14) }),
-      task({ text: "planned 12", scheduled: day(12) }),
-      task({ text: "planned 11 due 20", scheduled: day(11), due: day(20) }),
+      task({ text: "due 12", due: day(12) }),
+      task({ text: "due 20", due: day(20) }),
     ];
-    expect(texts("upcoming", tasks)).toEqual({ upcoming: ["planned 11 due 20", "planned 12", "due 14"] });
+    expect(texts("upcoming", tasks)).toEqual({ upcoming: ["due 12", "due 14", "due 20"] });
   });
 
   it("leaves out today's, overdue and undated tasks", () => {

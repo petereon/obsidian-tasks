@@ -3,7 +3,7 @@ import { TFile } from "obsidian";
 import type { Task } from "../types";
 import { resolveNaturalDate } from "../naturalDate";
 import { sourceTrail } from "../sourceTrail";
-import { scheduleTask, setAnytime, setStatus } from "../TaskToggler";
+import { moveDue, setAnytime, setStatus } from "../TaskToggler";
 import { useApp } from "./AppContext";
 import { InlineText } from "./InlineText";
 
@@ -13,15 +13,15 @@ interface Choice {
   run: (apply: Applier) => void;
 }
 interface Applier {
-  plan: (word: string) => void;
+  due: (word: string) => void;
   status: (s: "waiting") => void;
   anytime: () => void;
 }
 
 const CHOICES: Choice[] = [
-  { label: "Today", key: "t", run: (a) => a.plan("today") },
-  { label: "Tomorrow", key: "m", run: (a) => a.plan("tomorrow") },
-  { label: "Next week", key: "n", run: (a) => a.plan("next week") },
+  { label: "Today", key: "t", run: (a) => a.due("today") },
+  { label: "Tomorrow", key: "m", run: (a) => a.due("tomorrow") },
+  { label: "Next week", key: "n", run: (a) => a.due("next week") },
   { label: "Waiting", key: "w", run: (a) => a.status("waiting") },
   { label: "Anytime", key: "a", run: (a) => a.anytime() },
   { label: "Skip", key: "s", run: () => {} },
@@ -43,9 +43,9 @@ export function Triage({ tasks, onExit }: { tasks: Task[]; onExit: () => void })
     const file = f instanceof TFile ? f : null;
     if (file) {
       choice.run({
-        plan: (word) => {
+        due: (word) => {
           const date = resolveNaturalDate(word, new Date());
-          if (date) void scheduleTask(app.vault, file, current.line, date);
+          if (date) void moveDue(app.vault, file, current.line, date);
         },
         status: (s) => void setStatus(app.vault, file, current.line, s),
         anytime: () => void setAnytime(app.vault, file, current.line, true),

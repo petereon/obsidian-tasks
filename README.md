@@ -37,8 +37,8 @@ Open the panel via the ribbon icon (☑) or **Ctrl/Cmd+P → "Open Tasks panel"*
 
 The panel is organised by what you need to decide:
 
-- **Today** — missed deadlines (**Overdue**, with a one-click "Reschedule all overdue") plus everything planned or due today.
-- **Upcoming** — anything planned or due after today.
+- **Today** — missed deadlines (**Overdue**, with a one-click "Reschedule all overdue") plus everything due today.
+- **Upcoming** — anything due after today.
 - **Inbox** — undated tasks nobody has processed yet. The count shows on the tab; **Triage inbox** walks them one at a time (keys: `t` today, `m` tomorrow, `n` next week, `w` waiting, `a` anytime, `s` skip, `Esc` stop).
 - **Browse** — everything open, grouped by note and heading. Switch **Group by** to Date to see Overdue, Today, Upcoming, Inbox, **Anytime** (reviewed, intentionally undated) and **Waiting** sections instead.
 
@@ -50,17 +50,16 @@ Each row shows the task, then its note and heading underneath where the list isn
 
 The search field matches task text, note name, heading and tags. Operators: `tag:work`, `note:garden`, `due:today` (also `tomorrow`, `overdue`, `none`), `status:waiting`, `priority:high`. Terms combine; use quotes for phrases.
 
-### Scheduled, anytime and status
+### Anytime and status
 
 | Syntax | Meaning |
 |---|---|
-| `[scheduled:: 2025-06-01]` | The day you plan to work on it. A past scheduled date lands in Today with no overdue warning — only a missed `[due::]` is overdue |
 | `[anytime::]` | Reviewed and intentionally undated; leaves the Inbox |
 | `- [/]` | In progress |
 | `- [?]` | Waiting — leaves Today and the Inbox, shows under Waiting, and sends no notifications |
 | `- [-]` | Cancelled |
 
-The row buttons and triage write these for you. Planning a task for a day pushes an earlier `[due::]` to that day.
+The row buttons, triage and "Reschedule all overdue" only ever change `[due::]` (keeping its time of day) and clear `[anytime::]`.
 
 ### Due dates
 
@@ -116,7 +115,7 @@ For excluding whole folders (like `Templates/`) without editing every note insid
 
 ### Quick-add
 
-Capture a task from anywhere via the **+** button in the panel (hover it to see where the task will go; in This note scope it always goes to the open note) or **Ctrl/Cmd+P → "Quick add task"**. It appends `- [ ] <text>` to the note chosen under **Settings → Tasks Panel → Quick add goes to** — your inbox note (created automatically if missing) or whichever note you have open. A trailing or leading `today`, `tomorrow`, `next week` or weekday name becomes `[scheduled:: date]`, so "Call dentist tomorrow" needs no syntax.
+Capture a task from anywhere via the **+** button in the panel (hover it to see where the task will go; in This note scope it always goes to the open note) or **Ctrl/Cmd+P → "Quick add task"**. It appends `- [ ] <text>` to the note chosen under **Settings → Tasks Panel → Quick add goes to** — your inbox note (created automatically if missing) or whichever note you have open. A trailing or leading `today`, `tomorrow`, `next week` or weekday name becomes `[due:: date]`, so "Call dentist tomorrow" needs no syntax.
 
 ### Notifications
 

@@ -5,7 +5,7 @@ const now = new Date(2026, 2, 10, 12, 0);
 const day = (d: number) => new Date(2026, 2, d);
 let n = 0;
 const task = (o: Partial<Task> & { text: string }): Task => ({
-  id: `x::${++n}`, due: day(10), hasTime: false, completed: false, status: "open", scheduled: null, anytime: false,
+  id: `x::${++n}`, due: day(10), hasTime: false, completed: false, status: "open", anytime: false,
   filePath: "a.md", fileName: "a", line: n, repeat: null, parentId: null, priority: null, tags: [], project: null, heading: null,
   ...o,
 });
@@ -103,14 +103,14 @@ import { listWithInheritedPlan } from "../src/display";
 
 describe("listWithInheritedPlan", () => {
   it("lets a subtask without its own plan take the nearest ancestor's", () => {
-    const parent = task({ text: "parent", due: day(12), scheduled: day(11), anytime: false });
+    const parent = task({ text: "parent", due: day(12), anytime: false });
     const child = task({ text: "child", due: null, parentId: parent.id });
     const grandchild = task({ text: "grandchild", due: null, parentId: child.id });
     const out = listWithInheritedPlan([parent, child, grandchild]);
-    expect(out.map((t) => [t.text, t.due, t.scheduled])).toEqual([
-      ["parent", day(12), day(11)],
-      ["child", day(12), day(11)],
-      ["grandchild", day(12), day(11)],
+    expect(out.map((t) => [t.text, t.due])).toEqual([
+      ["parent", day(12)],
+      ["child", day(12)],
+      ["grandchild", day(12)],
     ]);
   });
 

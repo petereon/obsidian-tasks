@@ -22,18 +22,11 @@ const LABELS: Record<ViewSection["id"], string> = {
 
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 
-// The day a task is meant to be worked on: the plan if there is one, else the deadline.
-const plannedAt = (t: Task): number | null => {
-  const d = t.scheduled ?? t.due;
-  return d ? d.getTime() : null;
-};
-
 function sectionOf(t: Task, todayStart: number, tomorrowStart: number): ViewSection["id"] {
   if (t.status === "waiting") return "waiting";
   if (t.due && startOfDay(t.due) < todayStart) return "overdue";
-  const at = plannedAt(t);
-  if (at === null) return t.anytime ? "anytime" : "inbox";
-  return at < tomorrowStart ? "today" : "upcoming";
+  if (!t.due) return t.anytime ? "anytime" : "inbox";
+  return t.due.getTime() < tomorrowStart ? "today" : "upcoming";
 }
 
 const ORDER: ViewSection["id"][] = ["overdue", "today", "upcoming", "inbox", "anytime", "waiting"];
@@ -46,7 +39,7 @@ const SHOWN: Record<ViewId, ViewSection["id"][]> = {
 };
 
 const byPlan = (a: Task, b: Task) =>
-  (plannedAt(a) ?? 0) - (plannedAt(b) ?? 0) || priorityRank(b.priority) - priorityRank(a.priority);
+  (a.due?.getTime() ?? 0) - (b.due?.getTime() ?? 0) || priorityRank(b.priority) - priorityRank(a.priority);
 
 export function buildView(view: ViewId, tasks: Task[], now: Date): ViewSection[] {
   const todayStart = startOfDay(now);

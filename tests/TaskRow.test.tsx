@@ -57,11 +57,11 @@ describe("a task row", () => {
     expect(screen.getByText("due Mar 12")).not.toBeNull();
   });
 
-  it("offers one-click planning for today and tomorrow", async () => {
+  it("offers one-click due dates for today and tomorrow", async () => {
     const { writes } = renderPanel([makeTask({ text: "Thing", due: day(10), line: 0 })]);
-    fireEvent.click(screen.getByRole("button", { name: "Plan for tomorrow" }));
+    fireEvent.click(screen.getByRole("button", { name: "Due tomorrow" }));
     await Promise.resolve();
-    expect(writes[0]).toBe("- [ ] Thing [due:: 2026-03-11] [scheduled:: 2026-03-11]");
+    expect(writes[0]).toBe("- [ ] Thing [due:: 2026-03-11]");
   });
 
   it("marks a waiting task and shows why it is quiet", () => {

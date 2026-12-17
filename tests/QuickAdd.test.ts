@@ -63,6 +63,6 @@ describe("addQuickTask", () => {
   it("understands a trailing natural date", async () => {
     const { vault, getContent } = makeVault({ "Inbox.md": "" });
     await addQuickTask(vault, "Inbox.md", "Call dentist tomorrow", new Date(2026, 2, 10));
-    expect(getContent("Inbox.md")).toBe("- [ ] Call dentist [scheduled:: 2026-03-11]\n");
+    expect(getContent("Inbox.md")).toBe("- [ ] Call dentist [due:: 2026-03-11]\n");
   });
 });

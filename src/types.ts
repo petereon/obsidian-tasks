@@ -18,8 +18,6 @@ export interface Task {
   completed: boolean;
   /** From the checkbox character: [ ] open, [/] in progress, [?] waiting, [x] done, [-] cancelled */
   status: TaskStatus;
-  /** [scheduled:: date] — the day you plan to work on it (not a deadline) */
-  scheduled: Date | null;
   /** [anytime::] — reviewed and intentionally undated */
   anytime: boolean;
   /** Set when [done:: YYYY-MM-DD HH:MM] annotation is present in task text */

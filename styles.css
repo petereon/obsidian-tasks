@@ -598,11 +598,6 @@
   color: var(--color-red);
 }
 
-.tasks-item__scheduled {
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-
 .tasks-item__repeat {
   display: flex;
   align-items: center;

@@ -12,7 +12,6 @@ function task(o: Partial<Task> = {}): Task {
     hasTime: false,
     completed: false,
     status: "open",
-    scheduled: null,
     anytime: false,
     filePath: "Zahrada/Vranovice.md",
     fileName: "Vranovice",

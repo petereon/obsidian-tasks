@@ -16,17 +16,15 @@ const section = (name: string) => {
 };
 
 describe("views", () => {
-  it("opens on Today, showing missed deadlines and today's plan in separate sections", () => {
+  it("opens on Today, showing missed deadlines and today's tasks in separate sections", () => {
     renderPanel([
       makeTask({ text: "Missed it", due: day(9) }),
       makeTask({ text: "Due now", due: day(10) }),
-      makeTask({ text: "Planned earlier", scheduled: day(8) }),
       makeTask({ text: "Far away", due: day(20) }),
     ]);
     expect(tab("Today").getAttribute("aria-selected")).toBe("true");
     expect(within(section("Overdue")).getByText("Missed it")).not.toBeNull();
     expect(within(section("Today")).getByText("Due now")).not.toBeNull();
-    expect(within(section("Today")).getByText("Planned earlier")).not.toBeNull();
     expect(screen.queryByText("Far away")).toBeNull();
   });
 
@@ -83,8 +81,8 @@ describe("scope", () => {
 
 describe("empty states", () => {
   it.each([
-    ["Today", "Nothing due or planned for today."],
-    ["Upcoming", "Nothing scheduled ahead."],
+    ["Today", "Nothing due today."],
+    ["Upcoming", "Nothing due ahead."],
     [/^Inbox/, "Inbox is empty. Capture a task with +."],
     ["Browse", "Nothing to do. Add a task with +."],
   ])("explains an empty %s view", (name, message) => {
