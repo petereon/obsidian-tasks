@@ -1,4 +1,4 @@
-import { formatPriorityAnnotation, parsePriority } from "../src/priority";
+import { priorityRank, formatPriorityAnnotation, parsePriority } from "../src/priority";
 
 describe("parsePriority", () => {
   it("returns null when no annotation present", () => {
@@ -27,5 +27,11 @@ describe("formatPriorityAnnotation", () => {
     expect(formatPriorityAnnotation("high")).toBe("[priority:: high]");
     expect(formatPriorityAnnotation("medium")).toBe("[priority:: medium]");
     expect(formatPriorityAnnotation("low")).toBe("[priority:: low]");
+  });
+});
+
+describe("priorityRank", () => {
+  it("orders none < low < medium < high", () => {
+    expect([null, "low", "medium", "high"].map((p) => priorityRank(p as never))).toEqual([0, 1, 2, 3]);
   });
 });

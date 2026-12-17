@@ -12,3 +12,10 @@ export function parsePriority(text: string): Priority | null {
 export function formatPriorityAnnotation(priority: Priority): string {
   return `[priority:: ${priority}]`;
 }
+
+const RANK: Record<Priority, number> = { high: 3, medium: 2, low: 1 };
+
+/** Higher is more important; no priority ranks below low. */
+export function priorityRank(priority: Priority | null): number {
+  return priority ? RANK[priority] : 0;
+}

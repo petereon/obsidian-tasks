@@ -1,4 +1,4 @@
-import { priorityRank } from "./sortTasks";
+import { priorityRank } from "./priority";
 import type { Task } from "./types";
 import { buildView, type ViewId } from "./views";
 

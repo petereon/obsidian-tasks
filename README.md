@@ -7,7 +7,10 @@ An [Obsidian](https://obsidian.md) plugin that aggregates every task across your
 ## Features
 
 - **Vault-wide task list** — scans all markdown files; updates in real time as you edit
-- **Grouped, Flat & History views** — group tasks by due date, see everything in one list, or browse everything you've ever completed
+- **Views by intent** — Today, Upcoming, Inbox and All, with a Vault / This note scope, grouping and sorting options, and a History of everything you've completed
+- **Inbox triage** — walk undated tasks one at a time and decide: today, tomorrow, next week, waiting or anytime
+- **Readable rows** — source note and heading under the title; code, tags, emails, links and dates shown as chips; actions appear on hover
+- **Quick capture** — a `+` button and a command, with natural dates ("Call dentist tomorrow")
 - **Due dates** — add `[due:: 2025-06-01]` or `[due:: 2025-06-01 14:30]` to any task
 - **Desktop notifications** — fires a notification N minutes before a timed task is due (configurable)
 - **Completion timestamps** — checking a task writes `[done:: YYYY-MM-DD HH:MM]` back to the file; unchecking strips it
@@ -30,11 +33,34 @@ An [Obsidian](https://obsidian.md) plugin that aggregates every task across your
 
 ## Usage
 
-Open the panel via the ribbon icon (☑) or **Ctrl/Cmd+P → "Open Tasks panel"**.
+Open the panel via the ribbon icon (☑) or **Ctrl/Cmd+P → "Open Tasks panel"**. **Settings → Tasks Panel → Panel side** picks the left or right sidebar.
 
-The panel has three tabs: **Grouped** (Overdue/Today/Upcoming/No Date, plus what's been completed today), **Flat** (one due-date-sorted list), and **History** — every task you've ever completed, grouped by the day it was done, most recent day first and expanded, older days collapsed. Unchecking a task in History un-completes it, same as anywhere else in the panel.
+The panel is organised by what you need to decide:
 
-The search box above the list filters by task text or filename (case-insensitive) across all three tabs live as you type.
+- **Today** — missed deadlines (**Overdue**, with a one-click "Reschedule all overdue") plus everything planned or due today.
+- **Upcoming** — anything planned or due after today.
+- **Inbox** — undated tasks nobody has processed yet. The count shows on the tab; **Triage inbox** walks them one at a time (keys: `t` today, `m` tomorrow, `n` next week, `w` waiting, `a` anytime, `s` skip, `Esc` stop).
+- **All** — everything open, in sections: Overdue, Today, Upcoming, Inbox, **Anytime** (reviewed, intentionally undated) and **Waiting**.
+
+**Vault / This note** above the list narrows every view to the open note plus notes that link to it. The **⋯** menu holds **Group by** (date, note, folder, tag or a flat list), **Sort by** (date, priority or note order) — remembered per view — plus **History** and **Refresh**. A flat list shows subtasks on their own rows with their parent as a breadcrumb.
+
+Each row shows the task, then its note and heading underneath (click to open the note at that line). Hover for **Today**, **Tomorrow** and **⋯** (due date, priority, status, anytime, open note). Completed subtasks hide behind a "Show N completed" link and a `1/2` progress badge on the parent. Ticking a task waits three seconds with an **Undo** bar before writing to the file.
+
+### Search
+
+The search box matches task text, note name, heading and tags. Operators: `tag:work`, `note:garden`, `due:today` (also `tomorrow`, `overdue`, `none`), `status:waiting`, `priority:high`. Terms combine; use quotes for phrases.
+
+### Scheduled, anytime and status
+
+| Syntax | Meaning |
+|---|---|
+| `[scheduled:: 2025-06-01]` | The day you plan to work on it. A past scheduled date lands in Today with no overdue warning — only a missed `[due::]` is overdue |
+| `[anytime::]` | Reviewed and intentionally undated; leaves the Inbox |
+| `- [/]` | In progress |
+| `- [?]` | Waiting — leaves Today and the Inbox, shows under Waiting, and sends no notifications |
+| `- [-]` | Cancelled |
+
+The row buttons and triage write these for you. Planning a task for a day pushes an earlier `[due::]` to that day.
 
 ### Due dates
 
@@ -90,7 +116,7 @@ For excluding whole folders (like `Templates/`) without editing every note insid
 
 ### Quick-add
 
-Capture a task from anywhere in Obsidian — no need to have its note open — via **Ctrl/Cmd+P → "Quick add task"**. It appends `- [ ] <text>` to a single inbox note you configure once under **Settings → Tasks Panel → Quick-add inbox note** (created automatically if it doesn't exist yet). Add a due date or other annotations afterward the normal way.
+Capture a task from anywhere via the **+** button in the panel or **Ctrl/Cmd+P → "Quick add task"**. It appends `- [ ] <text>` to the note chosen under **Settings → Tasks Panel → Quick add goes to** — your inbox note (created automatically if missing) or whichever note you have open. A trailing or leading `today`, `tomorrow`, `next week` or weekday name becomes `[scheduled:: date]`, so "Call dentist tomorrow" needs no syntax.
 
 ### Notifications
 
