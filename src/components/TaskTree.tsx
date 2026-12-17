@@ -34,13 +34,12 @@ export function TaskTree({ task, depth, completed, flat = false }: Props) {
       <TaskItem task={task} completed={completed} indent={depth} parentText={parentText} progress={progress} />
       {expanded && open.map(child)}
       {expanded && done.length > 0 && (
-        <button
-          className="tasks-item__done-toggle"
-          style={{ "--tasks-indent": `${(depth + 1) * 18}px` } as React.CSSProperties}
-          onClick={() => setShowDone((s) => !s)}
-        >
-          {showDone ? "Hide completed" : `Show ${done.length} completed`}
-        </button>
+        <div className="tasks-item__done-row" style={{ "--tasks-indent": `${(depth + 1) * 18}px` } as React.CSSProperties}>
+          <button className="tasks-item__done-toggle" aria-expanded={showDone} onClick={() => setShowDone((s) => !s)}>
+            <span className="tasks-item__chevron" aria-hidden="true">▸</span>
+            {showDone ? "Hide completed" : `Show ${done.length} completed`}
+          </button>
+        </div>
       )}
       {expanded && showDone && done.map(child)}
     </>

@@ -6,7 +6,8 @@ import { TaskPanel, type DisplayPrefs } from "../components/TaskPanel";
 import { AppContext } from "../components/AppContext";
 
 export interface PanelExtras {
-  onQuickAdd: () => void;
+  onQuickAdd: (target?: "current") => void;
+  getQuickAddDestination: () => string;
   getPrefs: () => DisplayPrefs;
   onPrefsChange: (prefs: DisplayPrefs) => void;
 }
@@ -47,6 +48,7 @@ export class TaskPanelView extends ItemView {
             store={this.store}
             onRefresh={this.onRefresh}
             onQuickAdd={this.extras.onQuickAdd}
+            quickAddDestination={this.extras.getQuickAddDestination}
             prefs={this.extras.getPrefs()}
             onPrefsChange={this.extras.onPrefsChange}
           />

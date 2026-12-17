@@ -7,9 +7,9 @@ An [Obsidian](https://obsidian.md) plugin that aggregates every task across your
 ## Features
 
 - **Vault-wide task list** — scans all markdown files; updates in real time as you edit
-- **Views by intent** — Today, Upcoming, Inbox and All, with a Vault / This note scope, grouping and sorting options, and a History of everything you've completed
+- **Views by intent** — Today, Upcoming, Inbox and Browse, with a Vault / This note scope, grouping and sorting options, and a History of everything you've completed
 - **Inbox triage** — walk undated tasks one at a time and decide: today, tomorrow, next week, waiting or anytime
-- **Readable rows** — source note and heading under the title; code, tags, emails, links and dates shown as chips; actions appear on hover
+- **Readable rows** — Inbox and Browse group tasks under their note and heading, other views show the source under each title; tags and links shown as chips, emails as mailto links; actions appear on hover
 - **Quick capture** — a `+` button and a command, with natural dates ("Call dentist tomorrow")
 - **Due dates** — add `[due:: 2025-06-01]` or `[due:: 2025-06-01 14:30]` to any task
 - **Desktop notifications** — fires a notification N minutes before a timed task is due (configurable)
@@ -40,15 +40,15 @@ The panel is organised by what you need to decide:
 - **Today** — missed deadlines (**Overdue**, with a one-click "Reschedule all overdue") plus everything planned or due today.
 - **Upcoming** — anything planned or due after today.
 - **Inbox** — undated tasks nobody has processed yet. The count shows on the tab; **Triage inbox** walks them one at a time (keys: `t` today, `m` tomorrow, `n` next week, `w` waiting, `a` anytime, `s` skip, `Esc` stop).
-- **All** — everything open, in sections: Overdue, Today, Upcoming, Inbox, **Anytime** (reviewed, intentionally undated) and **Waiting**.
+- **Browse** — everything open, grouped by note and heading. Switch **Group by** to Date to see Overdue, Today, Upcoming, Inbox, **Anytime** (reviewed, intentionally undated) and **Waiting** sections instead.
 
-**Vault / This note** above the list narrows every view to the open note plus notes that link to it. The **⋯** menu holds **Group by** (date, note, folder, tag or a flat list), **Sort by** (date, priority or note order) — remembered per view — plus **History** and **Refresh**. A flat list shows subtasks on their own rows with their parent as a breadcrumb.
+**Vault / This note** above the list narrows every view to the open note plus notes that link to it; inside the open note, rows show only the heading, not the note name. The icons on the same row are **Search** (opens a field; Esc closes and clears it), **+** (add a task) and **Display options**, which holds **Group by** (date, note and heading, folder, tag or a flat list), **Sort by** (date, priority or note order) — remembered per view — plus **History** and **Refresh**. A flat list shows subtasks on their own rows with their parent as a breadcrumb.
 
-Each row shows the task, then its note and heading underneath (click to open the note at that line). Hover for **Today**, **Tomorrow** and **⋯** (due date, priority, status, anytime, open note). Completed subtasks hide behind a "Show N completed" link and a `1/2` progress badge on the parent. Ticking a task waits three seconds with an **Undo** bar before writing to the file.
+Each row shows the task, then its note and heading underneath where the list isn't already grouped by them (click to open the note at that line). Hover for **Today**, **Tomorrow** and **⋯** (due date, priority, status, anytime, open note). Completed subtasks hide behind a "Show N completed" link and a `1/2 done` progress on the parent's source line. Ticking a task waits three seconds with an **Undo** bar before writing to the file.
 
 ### Search
 
-The search box matches task text, note name, heading and tags. Operators: `tag:work`, `note:garden`, `due:today` (also `tomorrow`, `overdue`, `none`), `status:waiting`, `priority:high`. Terms combine; use quotes for phrases.
+The search field matches task text, note name, heading and tags. Operators: `tag:work`, `note:garden`, `due:today` (also `tomorrow`, `overdue`, `none`), `status:waiting`, `priority:high`. Terms combine; use quotes for phrases.
 
 ### Scheduled, anytime and status
 
@@ -116,7 +116,7 @@ For excluding whole folders (like `Templates/`) without editing every note insid
 
 ### Quick-add
 
-Capture a task from anywhere via the **+** button in the panel or **Ctrl/Cmd+P → "Quick add task"**. It appends `- [ ] <text>` to the note chosen under **Settings → Tasks Panel → Quick add goes to** — your inbox note (created automatically if missing) or whichever note you have open. A trailing or leading `today`, `tomorrow`, `next week` or weekday name becomes `[scheduled:: date]`, so "Call dentist tomorrow" needs no syntax.
+Capture a task from anywhere via the **+** button in the panel (hover it to see where the task will go; in This note scope it always goes to the open note) or **Ctrl/Cmd+P → "Quick add task"**. It appends `- [ ] <text>` to the note chosen under **Settings → Tasks Panel → Quick add goes to** — your inbox note (created automatically if missing) or whichever note you have open. A trailing or leading `today`, `tomorrow`, `next week` or weekday name becomes `[scheduled:: date]`, so "Call dentist tomorrow" needs no syntax.
 
 ### Notifications
 

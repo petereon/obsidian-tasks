@@ -70,9 +70,7 @@
 /* Obsidian's own `button:not(.clickable-icon)` rules out-specify plain classes,
    so the active state needs the extra .tasks-panel to actually show the accent. */
 .tasks-panel .tasks-panel__tab--active,
-.tasks-panel .tasks-panel__tab--active:hover,
-.tasks-panel .tasks-panel__scope-btn--active,
-.tasks-panel .tasks-panel__scope-btn--active:hover {
+.tasks-panel .tasks-panel__tab--active:hover {
   background: var(--interactive-accent);
   color: var(--text-on-accent);
   border-color: var(--interactive-accent);
@@ -144,8 +142,9 @@
 
 .tasks-panel .tasks-panel__scope-btn--active,
 .tasks-panel .tasks-panel__scope-btn--active:hover {
-  background: var(--interactive-accent);
-  color: var(--text-on-accent);
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+  font-weight: 600;
 }
 
 .tasks-panel__scope-btn + .tasks-panel__scope-btn {
@@ -153,9 +152,12 @@
 }
 
 .tasks-panel .tasks-panel__icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   height: auto;
   min-width: 26px;
-  padding: 1px 8px;
+  padding: 3px 6px;
   border: 1px solid var(--background-modifier-border);
   border-radius: 6px;
   background: transparent;
@@ -166,8 +168,19 @@
   cursor: pointer;
 }
 
-.tasks-panel .tasks-panel__icon-btn:hover {
+.tasks-panel .tasks-panel__icon-btn:hover,
+.tasks-panel .tasks-panel__icon-btn[aria-expanded="true"] {
   color: var(--text-normal);
+  background: var(--background-modifier-hover);
+}
+
+.tasks-panel__btn-icon {
+  display: inline-flex;
+}
+
+.tasks-panel__btn-icon .svg-icon {
+  width: 14px;
+  height: 14px;
 }
 
 .tasks-panel__badge {
@@ -244,7 +257,7 @@
 
 .tasks-triage__progress,
 .tasks-triage__source {
-  color: var(--text-faint);
+  color: var(--text-muted);
   font-size: 11px;
 }
 
@@ -361,7 +374,7 @@
 .tasks-panel__search {
   display: flex;
   gap: 4px;
-  padding: 6px 12px;
+  padding: 6px 12px 0;
   flex-shrink: 0;
 }
 
@@ -440,11 +453,15 @@
 
 .tasks-section__label {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tasks-section__count {
   font-size: 11px;
-  color: var(--text-faint);
+  color: var(--text-muted);
 }
 
 /* Task items */
@@ -515,30 +532,42 @@
   color: var(--text-muted);
 }
 
-.tasks-panel .tasks-item__progress {
-  flex-shrink: 0;
-  height: auto;
-  padding: 0 6px;
-  border: 1px solid var(--background-modifier-border);
-  border-radius: 999px;
-  background: transparent;
-  box-shadow: none;
+/* Source and subtask progress share one quiet line under the title */
+.tasks-item__context {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
   color: var(--text-muted);
-  font-size: 10px;
-  line-height: 16px;
-  cursor: pointer;
+  font-size: 11px;
 }
 
 .tasks-item__source {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--text-faint);
-  font-size: 11px;
   cursor: pointer;
 }
 
 .tasks-item__source:hover {
+  color: var(--text-accent);
+}
+
+.tasks-panel .tasks-item__progress {
+  flex-shrink: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font-size: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tasks-panel .tasks-item__progress:hover {
   color: var(--text-accent);
 }
 
@@ -570,7 +599,7 @@
 }
 
 .tasks-item__scheduled {
-  color: var(--text-faint);
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
@@ -634,20 +663,64 @@
   border-color: var(--text-faint);
 }
 
+/* Indentation guide for subtasks, drawn under the parent's checkbox */
+.tasks-item--child::before,
+.tasks-item__done-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(12px + var(--tasks-indent, 0px) - 11px);
+  width: 1px;
+  background: var(--background-modifier-border);
+}
+
+.tasks-item__done-row {
+  position: relative;
+  margin: 0 4px;
+  padding-left: calc(12px + var(--tasks-indent, 0px) + 24px);
+}
+
 .tasks-panel .tasks-item__done-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   height: auto;
-  margin-left: calc(36px + var(--tasks-indent, 0px));
-  padding: 2px 0;
+  padding: 2px 4px;
+  margin-left: -4px;
   border: 0;
+  border-radius: 4px;
   background: transparent;
   box-shadow: none;
-  color: var(--text-faint);
+  color: var(--text-muted);
   font-size: 11px;
   cursor: pointer;
 }
 
 .tasks-panel .tasks-item__done-toggle:hover {
+  background: var(--background-modifier-hover);
   color: var(--text-normal);
+}
+
+.tasks-panel .tasks-item__done-toggle:focus-visible,
+.tasks-panel .tasks-item__progress:focus-visible,
+.tasks-panel .tasks-panel__icon-btn:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 1px;
+}
+
+.tasks-item__chevron {
+  display: inline-block;
+  font-size: 9px;
+  transition: transform 150ms ease;
+}
+
+.tasks-item__done-toggle[aria-expanded="true"] .tasks-item__chevron {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tasks-item__chevron { transition: none; }
 }
 
 /* Inline chips: code, tags, emails, links, dates, fields, status */
@@ -680,6 +753,16 @@
   cursor: pointer;
 }
 
+.tasks-panel .tasks-chip--email {
+  padding: 0;
+  background: transparent;
+  color: var(--link-color, var(--text-accent));
+  font-size: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--background-modifier-border);
+  cursor: pointer;
+}
+
 .tasks-panel .tasks-chip--link {
   color: var(--link-color, var(--text-accent));
   text-decoration: none;
@@ -688,6 +771,8 @@
 
 /* Narrow panel: only the overflow button stays on a row's hover actions */
 @container (max-width: 250px) {
+  .tasks-panel__bar { padding-inline: 6px; gap: 3px; }
+  .tasks-panel .tasks-panel__icon-btn { min-width: 22px; padding: 3px 4px; }
   .tasks-panel .tasks-panel__scope-btn { padding: 2px 5px; }
   .tasks-item__action:not([aria-label="More actions"]) { display: none; }
 }
@@ -1073,6 +1158,6 @@
 
 .tasks-empty {
   padding: 16px 12px;
-  color: var(--text-faint);
+  color: var(--text-muted);
   font-size: 12px;
 }

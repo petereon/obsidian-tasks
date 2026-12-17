@@ -9,6 +9,7 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 const tab = (name: RegExp | string) => screen.getByRole("tab", { name });
+const openSearch = () => fireEvent.click(screen.getByRole("button", { name: "Search" }));
 const section = (name: string) => {
   const label = Array.from(document.querySelectorAll(".tasks-section__label")).find((l) => l.textContent === name);
   return (label as Element).closest(".tasks-section") as HTMLElement;
@@ -41,9 +42,7 @@ describe("views", () => {
     fireEvent.click(tab(/^Inbox/));
     expect(screen.getByText("Unsorted thing")).not.toBeNull();
     expect(screen.queryByText("Parked thing")).toBeNull();
-    fireEvent.click(tab("All"));
-    expect(within(section("Anytime")).getByText("Parked thing")).not.toBeNull();
-    expect(within(section("Waiting")).getByText("Blocked thing")).not.toBeNull();
+    fireEvent.click(tab("Browse"));
     for (const t of ["Later thing", "Unsorted thing", "Parked thing", "Blocked thing"]) {
       expect(screen.getByText(t)).not.toBeNull();
     }
@@ -87,7 +86,7 @@ describe("empty states", () => {
     ["Today", "Nothing due or planned for today."],
     ["Upcoming", "Nothing scheduled ahead."],
     [/^Inbox/, "Inbox is empty. Capture a task with +."],
-    ["All", "Nothing to do. Add a task with +."],
+    ["Browse", "Nothing to do. Add a task with +."],
   ])("explains an empty %s view", (name, message) => {
     renderPanel([]);
     fireEvent.click(tab(name));
@@ -96,17 +95,39 @@ describe("empty states", () => {
 
   it("names the search when nothing matches", () => {
     renderPanel([makeTask({ text: "Buy milk", due: day(10) })]);
+    openSearch();
     fireEvent.change(screen.getByPlaceholderText("Search tasks..."), { target: { value: "zzz" } });
     expect(screen.getByText('No tasks match "zzz".')).not.toBeNull();
   });
 });
 
 describe("search", () => {
+  it("starts as an icon on the scope row and opens an input when clicked", () => {
+    renderPanel([makeTask({ text: "Buy milk", due: day(10) })]);
+    expect(screen.queryByPlaceholderText("Search tasks...")).toBeNull();
+    const button = screen.getByRole("button", { name: "Search" });
+    expect(button.closest(".tasks-panel__bar")).toBe(screen.getByRole("group", { name: "Scope" }).closest(".tasks-panel__bar"));
+    fireEvent.click(button);
+    expect(screen.getByPlaceholderText("Search tasks...")).toBe(document.activeElement);
+  });
+
+  it("closes and clears on Escape", () => {
+    renderPanel([makeTask({ text: "Buy milk", due: day(10) })]);
+    openSearch();
+    const input = screen.getByPlaceholderText("Search tasks...");
+    fireEvent.change(input, { target: { value: "zzz" } });
+    expect(screen.getByText('No tasks match "zzz".')).not.toBeNull();
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(screen.queryByPlaceholderText("Search tasks...")).toBeNull();
+    expect(screen.getByText("Buy milk")).not.toBeNull();
+  });
+
   it("understands operators", () => {
     renderPanel([
       makeTask({ text: "Prune roses", due: day(10), tags: ["garden"] }),
       makeTask({ text: "Pay rent", due: day(10), tags: ["home"] }),
     ]);
+    openSearch();
     fireEvent.change(screen.getByPlaceholderText("Search tasks..."), { target: { value: "tag:garden" } });
     expect(screen.getByText("Prune roses")).not.toBeNull();
     expect(screen.queryByText("Pay rent")).toBeNull();
@@ -114,7 +135,7 @@ describe("search", () => {
 });
 
 describe("display options and history", () => {
-  const open = () => fireEvent.click(screen.getByRole("button", { name: "More options" }));
+  const open = () => fireEvent.click(screen.getByRole("button", { name: "Display options" }));
 
   it("groups by note on request", () => {
     renderPanel([
@@ -143,5 +164,89 @@ describe("display options and history", () => {
     open();
     fireEvent.click(screen.getByRole("button", { name: "History" }));
     expect(screen.getByText("Finished")).not.toBeNull();
+  });
+});
+
+describe("source groups", () => {
+  const inbox = () => [
+    makeTask({ text: "One", fileName: "Zahrada", filePath: "Zahrada.md", heading: "Ďalší krok" }),
+    makeTask({ text: "Two", fileName: "Zahrada", filePath: "Zahrada.md", heading: "Ďalší krok" }),
+    makeTask({ text: "Three", fileName: "TODO", filePath: "TODO.md", heading: "Pozemky KN" }),
+  ];
+
+  it("groups the Inbox by source, with a count, instead of repeating the source on every row", () => {
+    renderPanel(inbox());
+    fireEvent.click(tab(/^Inbox/));
+    const group = section("Zahrada › Ďalší krok");
+    expect(within(group).getByText("2")).not.toBeNull();
+    expect(within(group).getByText("One")).not.toBeNull();
+    expect(within(group).getByText("Two")).not.toBeNull();
+    expect(within(section("TODO › Pozemky KN")).getByText("Three")).not.toBeNull();
+    expect(screen.getAllByText("Zahrada › Ďalší krok")).toHaveLength(1);
+  });
+
+  it("groups Browse by source too", () => {
+    renderPanel(inbox());
+    fireEvent.click(tab("Browse"));
+    expect(within(section("TODO › Pozemky KN")).getByText("Three")).not.toBeNull();
+  });
+
+  it("keeps each task's own source on Today, where notes are mixed", () => {
+    renderPanel([
+      makeTask({ text: "Mine", fileName: "x", filePath: "x.md", heading: "H", due: day(10) }),
+      makeTask({ text: "Yours", fileName: "y", filePath: "y.md", due: day(10) }),
+    ]);
+    expect(screen.getByText("x › H")).not.toBeNull();
+    expect(screen.getByText("y")).not.toBeNull();
+  });
+
+  it("drops the note name inside This note, keeping headings, but not for linking notes", () => {
+    renderPanel(
+      [
+        makeTask({ text: "Under heading", fileName: "a", filePath: "a.md", heading: "Plots" }),
+        makeTask({ text: "No heading", fileName: "a", filePath: "a.md" }),
+        makeTask({ text: "Linked", fileName: "b", filePath: "b.md", heading: "Ideas" }),
+      ],
+      { activePath: "a.md", resolvedLinks: { "b.md": { "a.md": 1 } } }
+    );
+    fireEvent.click(tab(/^Inbox/));
+    fireEvent.click(screen.getByRole("button", { name: "This note" }));
+    expect(within(section("Plots")).getByText("Under heading")).not.toBeNull();
+    expect(within(section("b › Ideas")).getByText("Linked")).not.toBeNull();
+    expect(screen.getByText("No heading")).not.toBeNull();
+    expect(screen.queryByText("a")).toBeNull();
+    expect(screen.queryByText("a › Plots")).toBeNull();
+  });
+
+  it("shows only the heading on a Today row inside This note", () => {
+    renderPanel([makeTask({ text: "Mine", fileName: "a", filePath: "a.md", heading: "Plots", due: day(10) })], { activePath: "a.md" });
+    fireEvent.click(screen.getByRole("button", { name: "This note" }));
+    expect(screen.getByText("Plots")).not.toBeNull();
+    expect(screen.queryByText("a › Plots")).toBeNull();
+  });
+});
+
+describe("the add button", () => {
+  const add = () => screen.getByRole("button", { name: "Add task" });
+
+  it("says where a new task will go in Vault scope", () => {
+    renderPanel([], { quickAddDestination: () => "Inbox.md" });
+    expect(add().getAttribute("title")).toBe("Add task to Inbox.md");
+  });
+
+  it("asks for the configured destination in Vault scope", () => {
+    const onQuickAdd = jest.fn();
+    renderPanel([], { onQuickAdd, quickAddDestination: () => "Inbox.md" });
+    fireEvent.click(add());
+    expect(onQuickAdd.mock.calls[0][0]).toBeUndefined();
+  });
+
+  it("adds to the open note in This note scope", () => {
+    const onQuickAdd = jest.fn();
+    renderPanel([], { activePath: "notes/Garden.md", onQuickAdd, quickAddDestination: () => "Inbox.md" });
+    fireEvent.click(screen.getByRole("button", { name: "This note" }));
+    expect(add().getAttribute("title")).toBe("Add task to Garden");
+    fireEvent.click(add());
+    expect(onQuickAdd).toHaveBeenCalledWith("current");
   });
 });

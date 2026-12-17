@@ -6,11 +6,24 @@ describe("tokenizeInline", () => {
   });
 
   it("turns backtick spans into code tokens without the backticks", () => {
-    expect(tokenizeInline("Send to `korcak@vranovice.eu` now")).toEqual([
-      { type: "text", text: "Send to " },
-      { type: "code", text: "korcak@vranovice.eu" },
+    expect(tokenizeInline("Run `npm run build` now")).toEqual([
+      { type: "text", text: "Run " },
+      { type: "code", text: "npm run build" },
       { type: "text", text: " now" },
     ]);
+  });
+
+  it("treats a backticked email address as an email, not as code", () => {
+    expect(tokenizeInline("Send to (`korcak@vranovice.eu`) now")).toEqual([
+      { type: "text", text: "Send to (" },
+      { type: "email", text: "korcak@vranovice.eu" },
+      { type: "text", text: ") now" },
+    ]);
+  });
+
+  it("leaves a date written in prose as plain text", () => {
+    const text = "odpoveď starostky na 3 otázky z mailu 2026-11-02 (postup)";
+    expect(tokenizeInline(text)).toEqual([{ type: "text", text }]);
   });
 
   it("finds tags, but not issue-style numbers", () => {

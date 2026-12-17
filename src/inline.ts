@@ -19,6 +19,8 @@ const DATE_EMOJI: Record<string, "due" | "scheduled" | "start" | "done"> = {
 const INLINE =
   /`([^`]+)`|\[([\w-]+)::\s*([^\]]*)\]|(📅|⏳|🛫|✅)\s*(\d{4})-(\d{2})-(\d{2})|(https?:\/\/[^\s<>]*[^\s<>.,;:!?)])|([\w.+-]+@[\w-]+(?:\.[\w-]+)+)|(^|\s)#([\w/-]*[A-Za-z_/-][\w/-]*)/g;
 
+const EMAIL_ONLY = /^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$/;
+
 // Turns a task's display text into renderable pieces: code, tags, emails, links,
 // Tasks-plugin dates and unknown [key:: value] fields.
 export function tokenizeInline(input: string): InlineToken[] {
@@ -33,7 +35,7 @@ export function tokenizeInline(input: string): InlineToken[] {
     let start = m.index;
     if (m[10] !== undefined) start += m[10].length; // keep the whitespace before a tag as text
     pushText(input.slice(last, start));
-    if (m[1] !== undefined) tokens.push({ type: "code", text: m[1] });
+    if (m[1] !== undefined) tokens.push(EMAIL_ONLY.test(m[1]) ? { type: "email", text: m[1] } : { type: "code", text: m[1] });
     else if (m[2] !== undefined) tokens.push({ type: "field", key: m[2], value: m[3].trim() });
     else if (m[4] !== undefined)
       tokens.push({ type: "date", kind: DATE_EMOJI[m[4]], date: new Date(+m[5], +m[6] - 1, +m[7]) });

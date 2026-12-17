@@ -8,7 +8,7 @@ import { formatDue } from "../formatDue";
 import { matchesQuery } from "../searchQuery";
 import { resolveNaturalDate } from "../naturalDate";
 import { splitByNote } from "../thisNote";
-import { buildDisplay, DEFAULT_DISPLAY, listWithInheritedPlan, type Display, type GroupBy, type SortBy } from "../display";
+import { buildDisplay, defaultDisplay, listWithInheritedPlan, type Display, type GroupBy, type SortBy } from "../display";
 import { buildView, type ViewId } from "../views";
 import { HistoryView } from "./HistoryView";
 import { Section } from "./Section";
@@ -23,21 +23,21 @@ const TABS: { view: ViewId; label: string; icon: string }[] = [
   { view: "today", label: "Today", icon: "calendar-check" },
   { view: "upcoming", label: "Upcoming", icon: "calendar-clock" },
   { view: "inbox", label: "Inbox", icon: "inbox" },
-  { view: "all", label: "All", icon: "layers" },
+  { view: "browse", label: "Browse", icon: "layers" },
 ];
 
 const EMPTY: Record<ViewId, string> = {
   today: "Nothing due or planned for today.",
   upcoming: "Nothing scheduled ahead.",
   inbox: "Inbox is empty. Capture a task with +.",
-  all: "Nothing to do. Add a task with +.",
+  browse: "Nothing to do. Add a task with +.",
 };
 
 /** How long a ticked task waits, with Undo on offer, before the file is written. */
 export const COMPLETE_DELAY_MS = 3000;
 
-function TabIcon({ name }: { name: string }) {
-  return <span className="tasks-panel__tab-icon" ref={(el) => { if (el) setIcon(el, name); }} />;
+function UiIcon({ name, className = "tasks-panel__tab-icon" }: { name: string; className?: string }) {
+  return <span className={className} ref={(el) => { if (el) setIcon(el, name); }} />;
 }
 
 export type DisplayPrefs = Partial<Record<Mode, Display>>;
@@ -45,8 +45,10 @@ export type DisplayPrefs = Partial<Record<Mode, Display>>;
 interface Props {
   store: TaskStore;
   onRefresh: () => Promise<void>;
-  /** Opens the quick-add flow. */
-  onQuickAdd?: () => void;
+  /** Opens the quick-add flow; "current" asks for the open note regardless of settings. */
+  onQuickAdd?: (target?: "current") => void;
+  /** Where quick add puts a task in Vault scope, for the button's tooltip. */
+  quickAddDestination?: () => string;
   /** Saved Group by / Sort by choices per view. */
   prefs?: DisplayPrefs;
   onPrefsChange?: (prefs: DisplayPrefs) => void;
@@ -195,13 +197,14 @@ function OverdueActions({ tasks }: { tasks: Task[] }) {
   );
 }
 
-export function TaskPanel({ store, onRefresh, onQuickAdd, prefs: initialPrefs, onPrefsChange }: Props) {
+export function TaskPanel({ store, onRefresh, onQuickAdd, quickAddDestination, prefs: initialPrefs, onPrefsChange }: Props) {
   const app = useApp();
   const [tasks, setTasks] = useState<Task[]>(() => store.getAllTasks());
   const [mode, setMode] = useState<Mode>("today");
   const [scope, setScope] = useState<Scope>("vault");
   const [completedTodayIds, setCompletedTodayIds] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const [prefs, setPrefs] = useState<DisplayPrefs>(initialPrefs ?? {});
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [triage, setTriage] = useState(false);
@@ -332,7 +335,7 @@ export function TaskPanel({ store, onRefresh, onQuickAdd, prefs: initialPrefs, o
   const now = new Date();
   const q = query.trim();
   const searching = q.length > 0;
-  const display: Display = (mode !== "history" && prefs[mode]) || DEFAULT_DISPLAY;
+  const display: Display = (mode !== "history" && prefs[mode]) || defaultDisplay(mode);
   const flat = display.group === "none";
 
   const scopedTasks = useMemo(() => {
@@ -352,7 +355,8 @@ export function TaskPanel({ store, onRefresh, onQuickAdd, prefs: initialPrefs, o
   const candidates = flat
     ? listWithInheritedPlan(scopedTasks).filter((t) => isOpen(t) && matchesSearch(t, query))
     : openTop;
-  const sections = mode === "history" ? [] : buildDisplay(mode, candidates, display, now);
+  const hideNoteFor = scope === "note" ? activePath : null;
+  const sections = mode === "history" ? [] : buildDisplay(mode, candidates, display, now, { hideNoteFor: hideNoteFor ?? undefined });
 
   const inboxTasks = buildView("inbox", topLevel.filter(isOpen), now)[0]?.tasks ?? [];
 
@@ -372,6 +376,14 @@ export function TaskPanel({ store, onRefresh, onQuickAdd, prefs: initialPrefs, o
     onPrefsChange?.(merged);
   }
 
+  function closeSearch() {
+    setQuery("");
+    setSearchOpen(false);
+  }
+
+  const noteName = activePath ? (activePath.split("/").pop() as string).replace(/\.md$/, "") : "the open note";
+  const addTitle = `Add task to ${scope === "note" ? noteName : quickAddDestination?.() ?? "your inbox"}`;
+
   function go(next: Mode) {
     setMode(next);
     setTriage(false);
@@ -382,13 +394,18 @@ export function TaskPanel({ store, onRefresh, onQuickAdd, prefs: initialPrefs, o
       childrenByParent,
       tasksById,
       pendingIds: new Set(pending.keys()),
+      showSource: display.group !== "note",
+      hideNoteFor,
       onToggle: (t: Task) => void handleToggle(t),
       onSkip: (t: Task) => void handleSkip(t),
-      onSearch: setQuery,
+      onSearch: (q: string) => {
+        setQuery(q);
+        setSearchOpen(true);
+      },
     }),
     // handlers close over current state; rebuild whenever the inputs they read change
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [childrenByParent, tasksById, pending, completedTodayIds]
+    [childrenByParent, tasksById, pending, completedTodayIds, display.group, hideNoteFor]
   );
 
   return (
@@ -405,7 +422,7 @@ export function TaskPanel({ store, onRefresh, onQuickAdd, prefs: initialPrefs, o
                 className={`tasks-panel__tab${mode === t.view ? " tasks-panel__tab--active" : ""}`}
                 onClick={() => go(t.view)}
               >
-                <TabIcon name={t.icon} />
+                <UiIcon name={t.icon} />
                 <span className="tasks-panel__tab-label">{t.label}</span>
                 {t.view === "inbox" && inboxTasks.length > 0 && <span className="tasks-panel__badge">{inboxTasks.length}</span>}
               </button>
@@ -439,17 +456,31 @@ export function TaskPanel({ store, onRefresh, onQuickAdd, prefs: initialPrefs, o
             ))}
           </div>
           <span className="tasks-panel__bar-spacer" />
-          <button className="tasks-panel__icon-btn" aria-label="Add task" title="Add task" onClick={() => onQuickAdd?.()}>
-            +
+          <button
+            className="tasks-panel__icon-btn"
+            aria-label="Search"
+            title="Search"
+            aria-expanded={searchOpen}
+            onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
+          >
+            <UiIcon name="search" className="tasks-panel__btn-icon" />
           </button>
           <button
             className="tasks-panel__icon-btn"
-            aria-label="More options"
-            title="More options"
+            aria-label="Add task"
+            title={addTitle}
+            onClick={() => onQuickAdd?.(scope === "note" ? "current" : undefined)}
+          >
+            <UiIcon name="plus" className="tasks-panel__btn-icon" />
+          </button>
+          <button
+            className="tasks-panel__icon-btn"
+            aria-label="Display options"
+            title="Display options"
             aria-expanded={optionsOpen}
             onClick={() => setOptionsOpen((o) => !o)}
           >
-            ⋯
+            <UiIcon name="sliders-horizontal" className="tasks-panel__btn-icon" />
           </button>
         </div>
         {optionsOpen && (
@@ -465,7 +496,7 @@ export function TaskPanel({ store, onRefresh, onQuickAdd, prefs: initialPrefs, o
                     onChange={(e) => setDisplay({ ...display, group: e.target.value as GroupBy })}
                   >
                     <option value="date">Date</option>
-                    <option value="note">Note</option>
+                    <option value="note">Note and heading</option>
                     <option value="folder">Folder</option>
                     <option value="tag">Tag</option>
                     <option value="none">Nothing (flat list)</option>
@@ -506,16 +537,20 @@ export function TaskPanel({ store, onRefresh, onQuickAdd, prefs: initialPrefs, o
             </button>
           </div>
         )}
-        <div className="tasks-panel__search">
-          <input
-            type="search"
-            className="tasks-panel__search-input"
-            placeholder="Search tasks..."
-            title="Search text, notes and tags. Try tag:work, note:garden, due:today, status:waiting, priority:high"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
+        {searchOpen && (
+          <div className="tasks-panel__search">
+            <input
+              type="search"
+              className="tasks-panel__search-input"
+              placeholder="Search tasks..."
+              title="Search text, notes and tags. Try tag:work, note:garden, due:today, status:waiting, priority:high"
+              value={query}
+              autoFocus
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && closeSearch()}
+            />
+          </div>
+        )}
         <div className="tasks-panel__body">
           {mode === "inbox" && triage ? (
             <Triage tasks={inboxTasks} onExit={() => setTriage(false)} />
@@ -540,7 +575,10 @@ export function TaskPanel({ store, onRefresh, onQuickAdd, prefs: initialPrefs, o
                 />
               ))}
               {mode !== "history" && completedTodayTasks.length > 0 && (
-                <Section label="Completed today" tasks={completedTodayTasks} defaultOpen={false} completed={true} />
+                // Finished tasks come from all notes, so their rows keep their source.
+                <PanelContext.Provider value={{ ...ctx, showSource: true }}>
+                  <Section label="Completed today" tasks={completedTodayTasks} defaultOpen={false} completed={true} />
+                </PanelContext.Provider>
               )}
             </>
           )}

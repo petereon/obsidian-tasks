@@ -39,7 +39,8 @@ export function makeTask(o: Partial<Task> & { text: string }): Task {
 export interface PanelOptions {
   activePath?: string | null;
   resolvedLinks?: Record<string, Record<string, number>>;
-  onQuickAdd?: () => void;
+  onQuickAdd?: (target?: "current") => void;
+  quickAddDestination?: () => string;
   onRefresh?: () => Promise<void>;
 }
 
@@ -86,7 +87,7 @@ export function renderPanel(tasks: Task[], opts: PanelOptions = {}) {
 
   const utils = render(
     <AppContext.Provider value={app}>
-      <TaskPanel store={store} onRefresh={opts.onRefresh ?? (async () => {})} onQuickAdd={opts.onQuickAdd} />
+      <TaskPanel store={store} onRefresh={opts.onRefresh ?? (async () => {})} onQuickAdd={opts.onQuickAdd} quickAddDestination={opts.quickAddDestination} />
     </AppContext.Provider>
   );
   return { ...utils, app, store, writes, openFile, act };

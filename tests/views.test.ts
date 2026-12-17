@@ -122,7 +122,7 @@ describe("Inbox", () => {
 describe("All view", () => {
   it("separates reviewed-undated (Anytime) from waiting tasks", () => {
     const tasks = [task({ text: "parked", anytime: true }), task({ text: "blocked", status: "waiting", anytime: true })];
-    expect(texts("all", tasks)).toEqual({ anytime: ["parked"], waiting: ["blocked"] });
+    expect(texts("browse", tasks)).toEqual({ anytime: ["parked"], waiting: ["blocked"] });
   });
 
   it("shows every open task grouped by what to do with it", () => {
@@ -135,7 +135,7 @@ describe("All view", () => {
       task({ text: "ovr", due: day(2) }),
       task({ text: "done", completed: true, status: "done" }),
     ];
-    const sections = buildView("all", tasks, now);
+    const sections = buildView("browse", tasks, now);
     expect(sections.map((s) => s.id)).toEqual(["overdue", "today", "upcoming", "inbox", "anytime", "waiting"]);
     expect(sections.map((s) => s.tasks[0].text)).toEqual(["ovr", "tod", "up", "inb", "any", "w"]);
   });

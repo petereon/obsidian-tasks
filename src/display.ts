@@ -1,5 +1,6 @@
 import { priorityRank } from "./priority";
 import type { Task } from "./types";
+import { sourceTrail } from "./sourceTrail";
 import { buildView, type ViewId } from "./views";
 
 export type GroupBy = "date" | "note" | "folder" | "tag" | "none";
@@ -9,6 +10,17 @@ export interface Display {
   sort: SortBy;
 }
 export const DEFAULT_DISPLAY: Display = { group: "date", sort: "plan" };
+
+// Inbox and Browse list undated tasks, so the date sections would be empty
+// shells: they open grouped by where the tasks live instead.
+export function defaultDisplay(view: ViewId | "history"): Display {
+  return view === "inbox" || view === "browse" ? { group: "note", sort: "note" } : DEFAULT_DISPLAY;
+}
+
+export interface DisplayOptions {
+  /** Path of the note the list is scoped to; its groups skip the note name. */
+  hideNoteFor?: string;
+}
 
 export interface DisplaySection {
   key: string;
@@ -43,14 +55,27 @@ function groupBy(tasks: Task[], keysOf: (t: Task) => string[], empty: string, so
     .map((k) => ({ key: k, label: k, tasks: sorted(groups.get(k) as Task[], sort), urgent: false }));
 }
 
-export function buildDisplay(view: ViewId, tasks: Task[], display: Display, now: Date): DisplaySection[] {
+// One group per note + heading, in the order the sorted tasks first mention them.
+function groupBySource(tasks: Task[], sort: SortBy, hideNoteFor?: string): DisplaySection[] {
+  const groups = new Map<string, DisplaySection>();
+  for (const t of sorted(tasks, sort)) {
+    const key = `${t.filePath}\n${t.heading ?? ""}`;
+    const label = sourceTrail(t, undefined, { hideNote: t.filePath === hideNoteFor }).join(" › ");
+    const group = groups.get(key) ?? { key, label, tasks: [], urgent: false };
+    group.tasks.push(t);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}
+
+export function buildDisplay(view: ViewId, tasks: Task[], display: Display, now: Date, opts: DisplayOptions = {}): DisplaySection[] {
   const sections = buildView(view, tasks, now);
   if (display.group === "date") {
     return sections.map((s) => ({ key: s.id, label: s.label, tasks: sorted(s.tasks, display.sort), urgent: s.urgent }));
   }
   const all = ([] as Task[]).concat(...sections.map((s) => s.tasks));
   if (display.group === "none") return all.length ? [{ key: "all", label: "", tasks: sorted(all, display.sort), urgent: false }] : [];
-  if (display.group === "note") return groupBy(all, (t) => [t.fileName], "No note", display.sort);
+  if (display.group === "note") return groupBySource(all, display.sort, opts.hideNoteFor);
   if (display.group === "folder") return groupBy(all, (t) => (t.project ? [t.project] : []), "No folder", display.sort);
   return groupBy(all, (t) => t.tags, "No tag", display.sort);
 }

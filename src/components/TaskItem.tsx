@@ -60,7 +60,7 @@ const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDat
 
 export function TaskItem({ task, completed = false, indent = 0, parentText, progress }: Props) {
   const app = useApp();
-  const { onToggle, onSkip, pendingIds } = usePanel();
+  const { onToggle, onSkip, pendingIds, showSource, hideNoteFor } = usePanel();
   const checked = completed || pendingIds.has(task.id);
 
   const fileOf = () => {
@@ -131,13 +131,15 @@ export function TaskItem({ task, completed = false, indent = 0, parentText, prog
   const scheduledLabel = task.scheduled ? formatDue(task.scheduled, false) : "";
   const doneLabel = task.completedAt ? `done ${formatDone(task.completedAt)}` : null;
 
-  const trail = sourceTrail(task, parentText);
+  const trail = sourceTrail(task, parentText, { hideNote: task.filePath === hideNoteFor });
+  const showTrail = indent === 0 && showSource && trail.length > 0;
   const style = indent > 0 ? ({ "--tasks-indent": `${indent * 18}px` } as React.CSSProperties) : undefined;
   const classes = [
     "tasks-item",
     checked ? "tasks-item--completed" : "",
     task.priority && !checked ? `tasks-item--${task.priority}` : "",
     task.status === "waiting" ? "tasks-item--waiting" : "",
+    indent > 0 ? "tasks-item--child" : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -156,21 +158,26 @@ export function TaskItem({ task, completed = false, indent = 0, parentText, prog
           <span className="tasks-item__text" onClick={openFile} role="button" tabIndex={0}>
             <InlineText text={task.text} />
           </span>
-          {progress && (
-            <button
-              className="tasks-item__progress"
-              aria-expanded={progress.expanded}
-              aria-label={`Subtasks: ${progress.done} of ${progress.total} done`}
-              onClick={progress.onToggle}
-            >
-              {progress.done}/{progress.total}
-            </button>
-          )}
         </div>
-        {indent === 0 && (
-          <span className="tasks-item__source" onClick={openFile} onMouseOver={previewSource} role="button" tabIndex={0} title={task.filePath}>
-            {trail.join(" › ")}
-          </span>
+        {(showTrail || progress) && (
+          <div className="tasks-item__context">
+            {showTrail && (
+              <span className="tasks-item__source" onClick={openFile} onMouseOver={previewSource} role="button" tabIndex={0} title={task.filePath}>
+                {trail.join(" › ")}
+              </span>
+            )}
+            {showTrail && progress && <span aria-hidden="true">·</span>}
+            {progress && (
+              <button
+                className="tasks-item__progress"
+                aria-expanded={progress.expanded}
+                aria-label={`Subtasks: ${progress.done} of ${progress.total} done`}
+                onClick={progress.onToggle}
+              >
+                {progress.done}/{progress.total} done
+              </button>
+            )}
+          </div>
         )}
         <div className="tasks-item__meta">
           {task.status === "waiting" && <span className="tasks-chip tasks-chip--status">Waiting</span>}

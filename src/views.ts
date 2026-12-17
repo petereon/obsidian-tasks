@@ -1,7 +1,7 @@
 import { priorityRank } from "./priority";
 import type { Task } from "./types";
 
-export type ViewId = "today" | "upcoming" | "inbox" | "all";
+export type ViewId = "today" | "upcoming" | "inbox" | "browse";
 
 export interface ViewSection {
   id: "overdue" | "today" | "upcoming" | "inbox" | "anytime" | "waiting";
@@ -42,7 +42,7 @@ const SHOWN: Record<ViewId, ViewSection["id"][]> = {
   today: ["overdue", "today"],
   upcoming: ["upcoming"],
   inbox: ["inbox"],
-  all: ORDER,
+  browse: ORDER,
 };
 
 const byPlan = (a: Task, b: Task) =>

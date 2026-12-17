@@ -1,4 +1,4 @@
-import { buildDisplay, DEFAULT_DISPLAY } from "../src/display";
+import { buildDisplay, DEFAULT_DISPLAY, defaultDisplay } from "../src/display";
 import type { Task } from "../src/types";
 
 const now = new Date(2026, 2, 10, 12, 0);
@@ -17,16 +17,54 @@ describe("buildDisplay", () => {
     expect(shape(out)).toEqual([["Overdue", ["m"]], ["Today", ["t"]]]);
   });
 
-  it("groups by note, alphabetically", () => {
-    const out = buildDisplay("all", [
-      task({ text: "h", fileName: "home" }),
-      task({ text: "g", fileName: "garden" }),
-    ], { group: "note", sort: "plan" }, now);
+  it("groups by note, alphabetically when sorted by note", () => {
+    const out = buildDisplay("browse", [
+      task({ text: "h", fileName: "home", filePath: "home.md" }),
+      task({ text: "g", fileName: "garden", filePath: "garden.md" }),
+    ], { group: "note", sort: "note" }, now);
     expect(shape(out)).toEqual([["garden", ["g"]], ["home", ["h"]]]);
   });
 
+  it("groups by note and heading, so each source gets one header", () => {
+    const out = buildDisplay("inbox", [
+      task({ text: "k1", fileName: "Zahrada", filePath: "Zahrada.md", heading: "Ďalší krok", due: null }),
+      task({ text: "p1", fileName: "TODO", filePath: "TODO.md", heading: "Pozemky KN", due: null }),
+      task({ text: "k2", fileName: "Zahrada", filePath: "Zahrada.md", heading: "Ďalší krok", due: null }),
+      task({ text: "k3", fileName: "Zahrada", filePath: "Zahrada.md", heading: null, due: null }),
+    ], { group: "note", sort: "plan" }, now);
+    expect(shape(out)).toEqual([
+      ["Zahrada › Ďalší krok", ["k1", "k2"]],
+      ["TODO › Pozemky KN", ["p1"]],
+      ["Zahrada", ["k3"]],
+    ]);
+  });
+
+  it("keeps notes that share a name apart", () => {
+    const out = buildDisplay("browse", [
+      task({ text: "one", fileName: "TODO", filePath: "work/TODO.md" }),
+      task({ text: "two", fileName: "TODO", filePath: "home/TODO.md" }),
+    ], { group: "note", sort: "plan" }, now);
+    expect(out.map((s) => s.tasks.map((t) => t.text))).toEqual([["one"], ["two"]]);
+  });
+
+  it("drops the open note's name from its groups, keeping the heading", () => {
+    const out = buildDisplay("browse", [
+      task({ text: "under", filePath: "a.md", fileName: "a", heading: "Plots" }),
+      task({ text: "bare", filePath: "a.md", fileName: "a", heading: null }),
+      task({ text: "linked", filePath: "b.md", fileName: "b", heading: "Notes" }),
+    ], { group: "note", sort: "plan" }, now, { hideNoteFor: "a.md" });
+    expect(shape(out)).toEqual([["Plots", ["under"]], ["", ["bare"]], ["b › Notes", ["linked"]]]);
+  });
+
+  it("opens Inbox and Browse grouped by source, and Today and Upcoming by date", () => {
+    expect(defaultDisplay("inbox")).toEqual({ group: "note", sort: "note" });
+    expect(defaultDisplay("browse")).toEqual({ group: "note", sort: "note" });
+    expect(defaultDisplay("today")).toEqual(DEFAULT_DISPLAY);
+    expect(defaultDisplay("upcoming")).toEqual(DEFAULT_DISPLAY);
+  });
+
   it("groups by folder, with unfiled tasks last", () => {
-    const out = buildDisplay("all", [
+    const out = buildDisplay("browse", [
       task({ text: "loose" }),
       task({ text: "w", project: "Work" }),
     ], { group: "folder", sort: "plan" }, now);
@@ -34,7 +72,7 @@ describe("buildDisplay", () => {
   });
 
   it("groups by tag, listing a task under each tag and untagged ones last", () => {
-    const out = buildDisplay("all", [
+    const out = buildDisplay("browse", [
       task({ text: "both", tags: ["b", "a"] }),
       task({ text: "none" }),
     ], { group: "tag", sort: "plan" }, now);
@@ -42,7 +80,7 @@ describe("buildDisplay", () => {
   });
 
   it("can show one flat list", () => {
-    const out = buildDisplay("all", [task({ text: "x", due: day(20) }), task({ text: "y", due: day(9) })], { group: "none", sort: "plan" }, now);
+    const out = buildDisplay("browse", [task({ text: "x", due: day(20) }), task({ text: "y", due: day(9) })], { group: "none", sort: "plan" }, now);
     expect(shape(out)).toEqual([["", ["y", "x"]]]);
   });
 

@@ -17,7 +17,11 @@ export function InlineText({ text }: { text: string }) {
           case "code":
             return <code key={i} className="tasks-chip tasks-chip--code">{tok.text}</code>;
           case "email":
-            return <span key={i} className="tasks-chip tasks-chip--email" title="Email address">{tok.text}</span>;
+            return (
+              <a key={i} className="tasks-chip tasks-chip--email" href={`mailto:${tok.text}`} onClick={(e) => e.stopPropagation()}>
+                {tok.text}
+              </a>
+            );
           case "link":
             return (
               <a key={i} className="tasks-chip tasks-chip--link" href={tok.href} onClick={(e) => e.stopPropagation()}>

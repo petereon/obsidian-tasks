@@ -53,7 +53,8 @@ export default class ObsidianTasksPlugin extends Plugin {
       TASK_PANEL_VIEW_TYPE,
       (leaf) =>
         new TaskPanelView(leaf, this.store, () => this.initialScan(), {
-          onQuickAdd: () => this.quickAdd(),
+          onQuickAdd: (target) => this.quickAdd(target),
+          getQuickAddDestination: () => this.quickAddDestination(),
           getPrefs: () => this.settings.viewPrefs,
           onPrefsChange: (prefs) => {
             this.settings.viewPrefs = prefs;
@@ -272,8 +273,14 @@ export default class ObsidianTasksPlugin extends Plugin {
     this.store.subscribe(updateBadge);
   }
 
-  private quickAdd(): void {
-    const current = this.settings.quickAddTarget === "current";
+  /** Where quick add puts a task, for the panel's + tooltip. */
+  private quickAddDestination(): string {
+    if (this.settings.quickAddTarget === "current") return "the open note";
+    return this.settings.quickAddInboxPath || "your inbox note (not set)";
+  }
+
+  private quickAdd(force?: "current"): void {
+    const current = force === "current" || this.settings.quickAddTarget === "current";
     const path = current ? this.app.workspace.getActiveFile()?.path : this.settings.quickAddInboxPath;
     if (!path) {
       new Notice(current ? "Open a note first, then add a task." : "Set a quick-add inbox note in Tasks Panel settings first.");

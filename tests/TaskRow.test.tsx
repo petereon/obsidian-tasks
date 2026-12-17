@@ -8,7 +8,7 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
-const search = () => screen.getByPlaceholderText("Search tasks...") as HTMLInputElement;
+const search = () => screen.getByPlaceholderText("Search tasks...") as HTMLInputElement; // opened by the tag chip
 
 describe("a task row", () => {
   it("puts the source note and heading under the title, not beside it", () => {
@@ -26,9 +26,24 @@ describe("a task row", () => {
   });
 
   it("renders code spans as code, without the backticks", () => {
-    const { container } = renderPanel([makeTask({ text: "Send to `korcak@vranovice.eu` today", due: day(10) })]);
-    expect(container.querySelector("code")?.textContent).toBe("korcak@vranovice.eu");
+    const { container } = renderPanel([makeTask({ text: "Run `npm run build` today", due: day(10) })]);
+    expect(container.querySelector("code")?.textContent).toBe("npm run build");
     expect(container.textContent).not.toContain("`");
+  });
+
+  it("renders a backticked email as a mailto link", () => {
+    const { container } = renderPanel([makeTask({ text: "Poslať Korčákovi (`korcak@vranovice.eu`) predstavu", due: day(10) })]);
+    const link = screen.getByRole("link", { name: "korcak@vranovice.eu" });
+    expect(link.getAttribute("href")).toBe("mailto:korcak@vranovice.eu");
+    expect(container.querySelector("code")).toBeNull();
+    expect(container.textContent).not.toContain("`");
+  });
+
+  it("keeps a date in the description as plain text, with no due date", () => {
+    const { container } = renderPanel([makeTask({ text: "Odpoveď z mailu 2026-11-02 (postup)" })]);
+    fireEvent.click(screen.getByRole("tab", { name: /^Inbox/ }));
+    expect(screen.getByText("Odpoveď z mailu 2026-11-02 (postup)")).not.toBeNull();
+    expect(container.querySelector(".tasks-chip--date, .tasks-item__due")).toBeNull();
   });
 
   it("turns a tag into a chip that searches for it", () => {
@@ -51,7 +66,7 @@ describe("a task row", () => {
 
   it("marks a waiting task and shows why it is quiet", () => {
     renderPanel([makeTask({ text: "Ask the owner", status: "waiting" })]);
-    fireEvent.click(screen.getByRole("tab", { name: "All" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Browse" }));
     expect(screen.getByText("Waiting", { selector: ".tasks-chip" })).not.toBeNull();
   });
 });
@@ -68,9 +83,31 @@ describe("subtasks", () => {
     renderPanel(family());
     expect(screen.getByText("Smaller plot")).not.toBeNull();
     expect(screen.queryByText("Bigger plot")).toBeNull();
-    expect(screen.getByRole("button", { name: "Subtasks: 1 of 2 done" }).textContent).toBe("1/2");
+    expect(screen.getByRole("button", { name: "Subtasks: 1 of 2 done" }).textContent).toBe("1/2 done");
     fireEvent.click(screen.getByRole("button", { name: "Show 1 completed" }));
     expect(screen.getByText("Bigger plot")).not.toBeNull();
+  });
+
+  it("puts progress on the source line, away from the title", () => {
+    renderPanel(family());
+    const badge = screen.getByRole("button", { name: "Subtasks: 1 of 2 done" });
+    expect(badge.closest(".tasks-item__title")).toBeNull();
+    expect(badge.parentElement).toBe(screen.getByText("a").parentElement);
+  });
+
+  it("still shows progress when the source is already given by a group header", () => {
+    renderPanel(family().map((t) => ({ ...t, due: null, heading: "H" })));
+    fireEvent.click(screen.getByRole("tab", { name: /^Inbox/ }));
+    expect(screen.getByRole("button", { name: "Subtasks: 1 of 2 done" })).not.toBeNull();
+    expect(screen.getAllByText("a › H")).toHaveLength(1); // the group header only
+  });
+
+  it("makes the completed toggle a disclosure that reports its state", () => {
+    renderPanel(family());
+    const toggle = screen.getByRole("button", { name: "Show 1 completed" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggle);
+    expect(screen.getByRole("button", { name: "Hide completed" }).getAttribute("aria-expanded")).toBe("true");
   });
 
   it("collapses all subtasks from the progress badge", () => {
@@ -81,7 +118,7 @@ describe("subtasks", () => {
 
   it("lists a subtask on its own with its parent as a breadcrumb in a flat list", () => {
     renderPanel(family());
-    fireEvent.click(screen.getByRole("button", { name: "More options" }));
+    fireEvent.click(screen.getByRole("button", { name: "Display options" }));
     fireEvent.change(screen.getByLabelText("Group by"), { target: { value: "none" } });
     expect(screen.getByText("a › Measure both plots")).not.toBeNull();
   });
