@@ -67,6 +67,21 @@
   width: 100%;
 }
 
+/* Obsidian's own `button:not(.clickable-icon)` rules out-specify plain classes,
+   so the active state needs the extra .tasks-panel to actually show the accent. */
+.tasks-panel .tasks-panel__tab--active,
+.tasks-panel .tasks-panel__tab--active:hover,
+.tasks-panel .tasks-flat__sort-btn--active,
+.tasks-panel .tasks-flat__sort-btn--active:hover {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+  border-color: var(--interactive-accent);
+}
+
+.tasks-panel .tasks-panel__tab:not(.tasks-panel__tab--active) {
+  background: transparent;
+}
+
 /* Narrow sidebar: labels drop, icons stay, then a plain dropdown */
 @container (max-width: 250px) {
   .tasks-panel__tab-label { display: none; }
