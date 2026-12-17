@@ -49,7 +49,7 @@
 }
 
 .tasks-panel__tab-icon {
-  display: none;
+  display: inline-flex;
 }
 
 .tasks-panel__tab-icon .svg-icon {
@@ -67,10 +67,9 @@
   width: 100%;
 }
 
-/* Narrow sidebar: icons only, then a plain dropdown */
+/* Narrow sidebar: labels drop, icons stay, then a plain dropdown */
 @container (max-width: 250px) {
   .tasks-panel__tab-label { display: none; }
-  .tasks-panel__tab-icon { display: inline-flex; }
 }
 
 @container (max-width: 150px) {
