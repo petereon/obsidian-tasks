@@ -53,7 +53,7 @@ describe("TaskPanel periodic refresh", () => {
     );
     // Flat view has no collapsible sections, unlike the grouped view's
     // "Completed Today" section (which defaults to collapsed).
-    fireEvent.click(screen.getByText("Flat"));
+    fireEvent.click(screen.getByRole("tab", { name: "Flat" }));
 
     expect(screen.queryByText("Buy milk")).not.toBeNull();
 

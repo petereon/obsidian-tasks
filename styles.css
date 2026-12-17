@@ -1,46 +1,81 @@
 /* Panel container */
 .tasks-panel {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   height: 100%;
   overflow: hidden;
 }
 
-/* Header */
+/* Header: segmented view switcher */
 .tasks-panel__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   padding: 8px 12px;
   border-bottom: 1px solid var(--background-modifier-border);
   flex-shrink: 0;
 }
 
-.tasks-panel__title {
-  font-weight: 600;
-  color: var(--text-normal);
-}
-
-.tasks-panel__controls {
+.tasks-panel__tabs {
   display: flex;
-  align-items: center;
-  gap: 4px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  overflow: hidden;
 }
 
 .tasks-panel__tab {
-  padding: 2px 8px;
-  border-radius: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
   font-size: 12px;
   background: transparent;
   color: var(--text-muted);
-  border: 1px solid var(--background-modifier-border);
   cursor: pointer;
+}
+
+.tasks-panel__tab + .tasks-panel__tab {
+  border-left: 1px solid var(--background-modifier-border);
+}
+
+.tasks-panel__tab-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tasks-panel__tab-icon {
+  display: none;
+}
+
+.tasks-panel__tab-icon .svg-icon {
+  width: 14px;
+  height: 14px;
 }
 
 .tasks-panel__tab--active {
   background: var(--interactive-accent);
   color: var(--text-on-accent);
-  border-color: var(--interactive-accent);
+}
+
+.tasks-panel__tab-select {
+  display: none;
+  width: 100%;
+}
+
+/* Narrow sidebar: icons only, then a plain dropdown */
+@container (max-width: 250px) {
+  .tasks-panel__tab-label { display: none; }
+  .tasks-panel__tab-icon { display: inline-flex; }
+}
+
+@container (max-width: 150px) {
+  .tasks-panel__tabs { display: none; }
+  .tasks-panel__tab-select { display: block; }
 }
 
 .tasks-flat__sort-bar {
@@ -114,12 +149,15 @@
 
 /* Search */
 .tasks-panel__search {
+  display: flex;
+  gap: 4px;
   padding: 6px 12px;
   flex-shrink: 0;
 }
 
 .tasks-panel__search-input {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   padding: 5px 8px;
   border-radius: var(--radius-s, 4px);
   border: 1px solid var(--background-modifier-border);

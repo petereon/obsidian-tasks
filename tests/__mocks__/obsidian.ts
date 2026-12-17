@@ -89,3 +89,5 @@ export interface Workspace {
   onLayoutReady(cb: () => void): void;
   openLinkText(linktext: string, sourcePath: string, newLeaf?: boolean): Promise<void>;
 }
+
+export function setIcon(_el: unknown, _name: string): void {}

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Notice, TFile } from "obsidian";
+import { Notice, TFile, setIcon } from "obsidian";
 import type { Task } from "../types";
 import type { TaskStore } from "../TaskStore";
 import { advanceRecurringTask, toggleTask, toggleTaskCascade } from "../TaskToggler";
@@ -12,6 +12,17 @@ import { HistoryView } from "./HistoryView";
 import { useApp } from "./AppContext";
 
 type ViewMode = "grouped" | "flat" | "note" | "history";
+
+const TABS: { mode: ViewMode; label: string; icon: string }[] = [
+  { mode: "grouped", label: "Schedule", icon: "calendar" },
+  { mode: "flat", label: "Flat", icon: "list" },
+  { mode: "note", label: "This note", icon: "file-text" },
+  { mode: "history", label: "History", icon: "history" },
+];
+
+function TabIcon({ name }: { name: string }) {
+  return <span className="tasks-panel__tab-icon" ref={(el) => { if (el) setIcon(el, name); }} />;
+}
 
 interface Props {
   store: TaskStore;
@@ -231,36 +242,32 @@ export function TaskPanel({ store, onRefresh }: Props) {
   return (
     <div className="tasks-panel">
       <div className="tasks-panel__header">
-        <span className="tasks-panel__title">Tasks</span>
-        <div className="tasks-panel__controls">
-          <button
-            className={`tasks-panel__tab${mode === "grouped" ? " tasks-panel__tab--active" : ""}`}
-            onClick={() => setMode("grouped")}
-          >
-            Schedule
-          </button>
-          <button
-            className={`tasks-panel__tab${mode === "flat" ? " tasks-panel__tab--active" : ""}`}
-            onClick={() => setMode("flat")}
-          >
-            Flat
-          </button>
-          <button
-            className={`tasks-panel__tab${mode === "note" ? " tasks-panel__tab--active" : ""}`}
-            onClick={() => setMode("note")}
-          >
-            This note
-          </button>
-          <button
-            className={`tasks-panel__tab${mode === "history" ? " tasks-panel__tab--active" : ""}`}
-            onClick={() => setMode("history")}
-          >
-            History
-          </button>
-          <button className="tasks-panel__refresh" onClick={() => void onRefresh()} title="Refresh">
-            ↻
-          </button>
+        <div className="tasks-panel__tabs" role="tablist">
+          {TABS.map((t) => (
+            <button
+              key={t.mode}
+              role="tab"
+              aria-selected={mode === t.mode}
+              title={t.label}
+              className={`tasks-panel__tab${mode === t.mode ? " tasks-panel__tab--active" : ""}`}
+              onClick={() => setMode(t.mode)}
+            >
+              <TabIcon name={t.icon} />
+              <span className="tasks-panel__tab-label">{t.label}</span>
+            </button>
+          ))}
         </div>
+        <select
+          className="tasks-panel__tab-select dropdown"
+          value={mode}
+          onChange={(e) => setMode(e.target.value as ViewMode)}
+        >
+          {TABS.map((t) => (
+            <option key={t.mode} value={t.mode}>
+              {t.label}
+            </option>
+          ))}
+        </select>
       </div>
       <div className="tasks-panel__search">
         <input
@@ -270,6 +277,9 @@ export function TaskPanel({ store, onRefresh }: Props) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
+        <button className="tasks-panel__refresh" onClick={() => void onRefresh()} title="Refresh">
+          ↻
+        </button>
       </div>
       <div className="tasks-panel__body">
         {mode === "grouped" && (
