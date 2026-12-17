@@ -380,3 +380,41 @@ describe("inherited context", () => {
     expect(t.heading).toBe("H");
   });
 });
+
+describe("parseTasksFromFile: status, scheduled, anytime", () => {
+  const parseOne = (line: string, char: string) =>
+    parseTasksFromFile("note.md", line, [makeListItem(0, char)])[0];
+
+  it("defaults to an open, unscheduled, non-anytime task", () => {
+    expect(parseOne("- [ ] Plain", " ")).toMatchObject({ status: "open", scheduled: null, anytime: false });
+  });
+
+  it.each([
+    [" ", "open", false],
+    ["/", "in-progress", false],
+    ["?", "waiting", false],
+    ["x", "done", true],
+    ["X", "done", true],
+    ["-", "cancelled", true],
+  ])("maps checkbox [%s] to status %s (completed=%s)", (char, status, completed) => {
+    expect(parseOne(`- [${char}] Thing`, char)).toMatchObject({ status, completed });
+  });
+
+  it("parses [scheduled:: date] as a date and strips it from the text", () => {
+    const t = parseOne("- [ ] Plan trip [scheduled:: 2026-03-05]", " ");
+    expect(t.scheduled).toEqual(new Date(2026, 2, 5));
+    expect(t.text).toBe("Plan trip");
+  });
+
+  it("parses [anytime::] and strips it from the text", () => {
+    const t = parseOne("- [ ] Learn Rust [anytime::]", " ");
+    expect(t.anytime).toBe(true);
+    expect(t.text).toBe("Learn Rust");
+  });
+
+  it("keeps scheduled and due independent", () => {
+    const t = parseOne("- [ ] Report [scheduled:: 2026-03-02] [due:: 2026-03-06]", " ");
+    expect(t.scheduled).toEqual(new Date(2026, 2, 2));
+    expect(t.due).toEqual(new Date(2026, 2, 6));
+  });
+});

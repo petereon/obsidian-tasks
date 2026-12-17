@@ -1,4 +1,5 @@
 import type { Priority } from "./priority";
+import type { TaskStatus } from "./status";
 
 export interface RepeatRule {
   count: number;
@@ -13,7 +14,14 @@ export interface Task {
   due: Date | null;
   /** true when [due:: 2025-01-15 14:30] — false when date-only */
   hasTime: boolean;
+  /** done or cancelled */
   completed: boolean;
+  /** From the checkbox character: [ ] open, [/] in progress, [?] waiting, [x] done, [-] cancelled */
+  status: TaskStatus;
+  /** [scheduled:: date] — the day you plan to work on it (not a deadline) */
+  scheduled: Date | null;
+  /** [anytime::] — reviewed and intentionally undated */
+  anytime: boolean;
   /** Set when [done:: YYYY-MM-DD HH:MM] annotation is present in task text */
   completedAt?: Date;
   /** vault-relative path e.g. "folder/note.md" */

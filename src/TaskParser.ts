@@ -3,6 +3,8 @@ import type { Task } from "./types";
 import { DUE_REGEX, parseDue } from "./dueDate";
 import { parseRepeatRule, REPEAT_REGEX } from "./repeatRule";
 import { parsePriority, PRIORITY_REGEX } from "./priority";
+import { ANYTIME_REGEX, parseScheduled, SCHEDULED_REGEX } from "./scheduled";
+import { isClosed, statusFromChar } from "./status";
 
 const DONE_REGEX = /\[done::\s*(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})\]/;
 const NO_COLLECT_REGEX = /\[tasks-no-collect::\s*(true|false)\s*\]/;
@@ -105,6 +107,7 @@ export function parseTasksFromFile(
     const completedAt = parseDone(rawText);
     const repeat = parseRepeatRule(rawText);
     const priority = parsePriority(rawText);
+    const status = statusFromChar(item.task);
     const tags = (rawText.match(TAG_REGEX) ?? []).map((m) => m.trim().slice(1));
     const text = rawText
       .replace(DUE_REGEX, "")
@@ -112,6 +115,8 @@ export function parseTasksFromFile(
       .replace(NO_COLLECT_REGEX, "")
       .replace(REPEAT_REGEX, "")
       .replace(PRIORITY_REGEX, "")
+      .replace(SCHEDULED_REGEX, "")
+      .replace(ANYTIME_REGEX, "")
       .replace(WIKILINK_REGEX, wikilinkCaption)
       .replace(MARKDOWN_LINK_REGEX, "$1")
       .replace(/\s+/g, " ")
@@ -122,7 +127,10 @@ export function parseTasksFromFile(
       text,
       due,
       hasTime,
-      completed: item.task !== " ",
+      completed: isClosed(status),
+      status,
+      scheduled: parseScheduled(rawText),
+      anytime: ANYTIME_REGEX.test(rawText),
       completedAt,
       filePath,
       fileName,

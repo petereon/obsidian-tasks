@@ -1,4 +1,13 @@
-import { advanceRecurringTask, setDueDate, toggleTask, toggleTaskCascade } from "../src/TaskToggler";
+import {
+  advanceRecurringTask,
+  scheduleTask,
+  setAnytime,
+  setDueDate,
+  setPriority,
+  setStatus,
+  toggleTask,
+  toggleTaskCascade,
+} from "../src/TaskToggler";
 import { TFile } from "obsidian";
 import type { Vault } from "obsidian";
 
@@ -198,5 +207,96 @@ describe("setDueDate", () => {
     expect(lines[0]).toBe("line 0");
     expect(lines[1]).toBe("- [ ] Buy milk [due:: 2026-06-01]");
     expect(lines[2]).toBe("line 2");
+  });
+});
+
+describe("completing tasks that use other status characters", () => {
+  it.each(["/", "?", "-"])("completes a [%s] task", async (char) => {
+    const { vault, getContent } = makeVault(`- [${char}] Thing`);
+    await toggleTask(vault, new TFile("n.md"), 0, true);
+    expect(getContent()).toMatch(/^- \[x\] Thing \[done::/);
+  });
+});
+
+describe("setStatus", () => {
+  it.each([
+    ["in-progress", "/"],
+    ["waiting", "?"],
+    ["cancelled", "-"],
+    ["open", " "],
+  ] as const)("sets %s via [%s]", async (status, char) => {
+    const { vault, getContent } = makeVault("- [ ] Thing [due:: 2026-03-05]");
+    await setStatus(vault, new TFile("n.md"), 0, status);
+    expect(getContent()).toBe(`- [${char}] Thing [due:: 2026-03-05]`);
+  });
+
+  it("drops the done annotation when reopening", async () => {
+    const { vault, getContent } = makeVault("- [x] Thing [done:: 2026-01-01 09:00]");
+    await setStatus(vault, new TFile("n.md"), 0, "open");
+    expect(getContent()).toBe("- [ ] Thing");
+  });
+});
+
+describe("setAnytime", () => {
+  it("adds and removes the marker", async () => {
+    const { vault, getContent } = makeVault("- [ ] Learn Rust");
+    await setAnytime(vault, new TFile("n.md"), 0, true);
+    expect(getContent()).toBe("- [ ] Learn Rust [anytime::]");
+    await setAnytime(vault, new TFile("n.md"), 0, true);
+    expect(getContent()).toBe("- [ ] Learn Rust [anytime::]");
+    await setAnytime(vault, new TFile("n.md"), 0, false);
+    expect(getContent()).toBe("- [ ] Learn Rust");
+  });
+});
+
+describe("setPriority", () => {
+  it("sets, replaces and clears priority", async () => {
+    const { vault, getContent } = makeVault("- [ ] Thing");
+    await setPriority(vault, new TFile("n.md"), 0, "high");
+    expect(getContent()).toBe("- [ ] Thing [priority:: high]");
+    await setPriority(vault, new TFile("n.md"), 0, "low");
+    expect(getContent()).toBe("- [ ] Thing [priority:: low]");
+    await setPriority(vault, new TFile("n.md"), 0, null);
+    expect(getContent()).toBe("- [ ] Thing");
+  });
+});
+
+describe("scheduleTask", () => {
+  const march5 = new Date(2026, 2, 5);
+
+  it("adds a scheduled date to a task with no due date", async () => {
+    const { vault, getContent } = makeVault("- [ ] Thing");
+    await scheduleTask(vault, new TFile("n.md"), 0, march5);
+    expect(getContent()).toBe("- [ ] Thing [scheduled:: 2026-03-05]");
+  });
+
+  it("replaces an existing scheduled date", async () => {
+    const { vault, getContent } = makeVault("- [ ] Thing [scheduled:: 2026-01-01]");
+    await scheduleTask(vault, new TFile("n.md"), 0, march5);
+    expect(getContent()).toBe("- [ ] Thing [scheduled:: 2026-03-05]");
+  });
+
+  it("clears the anytime marker", async () => {
+    const { vault, getContent } = makeVault("- [ ] Thing [anytime::]");
+    await scheduleTask(vault, new TFile("n.md"), 0, march5);
+    expect(getContent()).toBe("- [ ] Thing [scheduled:: 2026-03-05]");
+  });
+
+  it("leaves a later deadline alone", async () => {
+    const { vault, getContent } = makeVault("- [ ] Thing [due:: 2026-03-20]");
+    await scheduleTask(vault, new TFile("n.md"), 0, march5);
+    expect(getContent()).toBe("- [ ] Thing [due:: 2026-03-20] [scheduled:: 2026-03-05]");
+  });
+
+  it("pushes an earlier deadline to the new day", async () => {
+    const { vault, getContent } = makeVault("- [ ] Thing [due:: 2026-03-01]");
+    await scheduleTask(vault, new TFile("n.md"), 0, march5);
+    expect(getContent()).toBe("- [ ] Thing [due:: 2026-03-05] [scheduled:: 2026-03-05]");
+  });
+
+  it("keeps the time of day when pushing a timed deadline", async () => {
+    const { vault, getContent } = makeVault("- [ ] Thing [due:: 2026-03-01 14:30]");
+    await scheduleTask(vault, new TFile("n.md"), 0, march5);
+    expect(getContent()).toBe("- [ ] Thing [due:: 2026-03-05 14:30] [scheduled:: 2026-03-05]");
   });
 });
