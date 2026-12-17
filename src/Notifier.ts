@@ -21,7 +21,7 @@ export class Notifier {
     const windowEnd = new Date(now.getTime() + thresholdMinutes * 60_000);
 
     for (const task of tasks) {
-      if (!task.hasTime || task.completed || !task.due) continue;
+      if (!task.hasTime || task.completed || task.status === "waiting" || !task.due) continue;
 
       const currDue = task.due.getTime();
       if (this.lastDue.get(task.id) !== currDue) {

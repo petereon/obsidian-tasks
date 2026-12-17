@@ -1,7 +1,7 @@
 import { Notice, Plugin, TFile } from "obsidian";
 import { parseTasksFromFile, resolveProject, shouldExcludeFile } from "./src/TaskParser";
 import { TaskStore } from "./src/TaskStore";
-import { advanceRecurringTask, toggleTask } from "./src/TaskToggler";
+import { advanceRecurringTask, setStatus, toggleTask } from "./src/TaskToggler";
 import { DUE_REGEX, DUE_REGEX_GLOBAL, formatDueAnnotation } from "./src/dueDate";
 import { nextOccurrence } from "./src/Recurrence";
 import { formatDue } from "./src/formatDue";
@@ -51,7 +51,15 @@ export default class ObsidianTasksPlugin extends Plugin {
 
     this.registerView(
       TASK_PANEL_VIEW_TYPE,
-      (leaf) => new TaskPanelView(leaf, this.store, () => this.initialScan())
+      (leaf) =>
+        new TaskPanelView(leaf, this.store, () => this.initialScan(), {
+          onQuickAdd: () => this.quickAdd(),
+          getPrefs: () => this.settings.viewPrefs,
+          onPrefsChange: (prefs) => {
+            this.settings.viewPrefs = prefs;
+            void this.saveSettings();
+          },
+        })
     );
 
     this.addCommand({
@@ -136,17 +144,7 @@ export default class ObsidianTasksPlugin extends Plugin {
     this.addCommand({
       id: "quick-add-task",
       name: "Quick add task",
-      callback: () => {
-        if (!this.settings.quickAddInboxPath) {
-          new Notice("Set a quick-add inbox note in Tasks Panel settings first.");
-          return;
-        }
-
-        new QuickAddModal(this.app, async (text) => {
-          await addQuickTask(this.app.vault, this.settings.quickAddInboxPath, text);
-          new Notice(`Added to ${this.settings.quickAddInboxPath}`);
-        }).open();
-      },
+      callback: () => this.quickAdd(),
     });
 
     this.app.workspace.onLayoutReady(() => {
@@ -227,7 +225,7 @@ export default class ObsidianTasksPlugin extends Plugin {
     const oldById = new Map(this.store.getFileTasks(file.path).map((t) => [t.id, t]));
     const needsAnnotation = newTasks.filter((t) => {
       const old = oldById.get(t.id);
-      return t.completed && !t.completedAt && old !== undefined && !old.completed;
+      return t.status === "done" && !t.completedAt && old !== undefined && !old.completed;
     });
     const needsStrip = newTasks.filter((t) => !t.completed && t.completedAt !== undefined);
 
@@ -244,7 +242,8 @@ export default class ObsidianTasksPlugin extends Plugin {
         }
       }
       for (const task of needsStrip) {
-        await toggleTask(this.app.vault, file, task.line, false);
+        // Keep the checkbox as the user left it (e.g. [/] or [?]); only drop the stale stamp.
+        await setStatus(this.app.vault, file, task.line, task.status);
       }
       // Let the subsequent changed event re-parse and update store
       return;
@@ -271,6 +270,19 @@ export default class ObsidianTasksPlugin extends Plugin {
       }
     };
     this.store.subscribe(updateBadge);
+  }
+
+  private quickAdd(): void {
+    const current = this.settings.quickAddTarget === "current";
+    const path = current ? this.app.workspace.getActiveFile()?.path : this.settings.quickAddInboxPath;
+    if (!path) {
+      new Notice(current ? "Open a note first, then add a task." : "Set a quick-add inbox note in Tasks Panel settings first.");
+      return;
+    }
+    new QuickAddModal(this.app, async (text) => {
+      await addQuickTask(this.app.vault, path, text);
+      new Notice(`Added to ${path}`);
+    }).open();
   }
 
   async movePanel(): Promise<void> {
