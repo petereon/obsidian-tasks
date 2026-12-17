@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import type { App } from "obsidian";
 import { AppContext } from "../src/components/AppContext";
 import { TaskPanel } from "../src/components/TaskPanel";
@@ -51,11 +51,7 @@ describe("TaskPanel periodic refresh", () => {
         <TaskPanel store={store} onRefresh={async () => {}} />
       </AppContext.Provider>
     );
-    // Flat view has no collapsible sections, unlike the grouped view's
-    // "Completed Today" section (which defaults to collapsed).
-    fireEvent.click(screen.getByRole("tab", { name: "Flat" }));
-
-    expect(screen.queryByText("Buy milk")).not.toBeNull();
+    expect(screen.queryByText("Completed today")).not.toBeNull();
 
     // Cross midnight — no file edits, no store.updateFile call at all.
     jest.setSystemTime(new Date(2024, 0, 2, 0, 1, 0));
@@ -63,6 +59,6 @@ describe("TaskPanel periodic refresh", () => {
       jest.advanceTimersByTime(60_000);
     });
 
-    expect(screen.queryByText("Buy milk")).toBeNull();
+    expect(screen.queryByText("Completed today")).toBeNull();
   });
 });

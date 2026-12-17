@@ -1,11 +1,9 @@
 import React from "react";
 import type { Task } from "../types";
-import { Section } from "./GroupedView";
+import { Section } from "./Section";
 
 interface Props {
   completedTasks: Task[];
-  childrenByParent: Map<string, Task[]>;
-  onToggle: (task: Task) => void;
 }
 
 export function formatHistoryDateHeader(date: Date, now: Date): string {
@@ -57,7 +55,7 @@ export function bucketCompletedHistory(
   return groups.map(({ label, tasks: dayTasks }) => ({ label, tasks: dayTasks }));
 }
 
-export function HistoryView({ completedTasks, childrenByParent, onToggle }: Props) {
+export function HistoryView({ completedTasks }: Props) {
   const groups = bucketCompletedHistory(completedTasks, new Date());
 
   return (
@@ -69,8 +67,6 @@ export function HistoryView({ completedTasks, childrenByParent, onToggle }: Prop
           tasks={group.tasks}
           defaultOpen={true}
           completed={true}
-          childrenByParent={childrenByParent}
-          onToggle={onToggle}
         />
       ))}
     </div>

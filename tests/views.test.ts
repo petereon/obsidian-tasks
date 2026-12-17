@@ -101,29 +101,30 @@ describe("Upcoming view", () => {
   });
 });
 
-describe("Inbox and Anytime", () => {
+describe("Inbox", () => {
   const tasks = [
     task({ text: "new", priority: "low" }),
     task({ text: "new important", priority: "high" }),
     task({ text: "reviewed", anytime: true }),
     task({ text: "dated", due: day(20) }),
     task({ text: "blocked", status: "waiting" }),
-    task({ text: "blocked anytime", status: "waiting", anytime: true }),
   ];
 
-  it("Inbox holds undated tasks nobody has processed, most important first", () => {
+  it("holds undated tasks nobody has processed, most important first", () => {
     expect(texts("inbox", tasks)).toEqual({ inbox: ["new important", "new"] });
   });
 
-  it("Anytime holds reviewed undated tasks, with waiting tasks in their own section", () => {
-    expect(texts("anytime", tasks)).toEqual({
-      anytime: ["reviewed"],
-      waiting: ["blocked", "blocked anytime"],
-    });
+  it("keeps reviewed and waiting tasks out, so processing the inbox empties it", () => {
+    expect(texts("inbox", [task({ text: "reviewed", anytime: true }), task({ text: "blocked", status: "waiting" })])).toEqual({});
   });
 });
 
 describe("All view", () => {
+  it("separates reviewed-undated (Anytime) from waiting tasks", () => {
+    const tasks = [task({ text: "parked", anytime: true }), task({ text: "blocked", status: "waiting", anytime: true })];
+    expect(texts("all", tasks)).toEqual({ anytime: ["parked"], waiting: ["blocked"] });
+  });
+
   it("shows every open task grouped by what to do with it", () => {
     const tasks = [
       task({ text: "w", status: "waiting" }),

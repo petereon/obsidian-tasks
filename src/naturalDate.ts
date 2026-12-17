@@ -2,7 +2,7 @@ import { formatScheduledAnnotation } from "./scheduled";
 
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
-function resolve(word: string, now: Date): Date | null {
+export function resolveNaturalDate(word: string, now: Date): Date | null {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const plus = (n: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + n);
   if (word === "today") return today;
@@ -24,6 +24,6 @@ export function applyNaturalDate(text: string, now: Date = new Date()): string {
   const m = trimmed.match(TRAILING) ?? trimmed.match(LEADING);
   if (!m) return text;
   const [rest, word] = TRAILING.test(trimmed) ? [m[1], m[2]] : [m[2], m[1]];
-  const date = resolve(word.toLowerCase(), now);
+  const date = resolveNaturalDate(word.toLowerCase(), now);
   return date ? `${rest.trim()} ${formatScheduledAnnotation(date)}` : text;
 }

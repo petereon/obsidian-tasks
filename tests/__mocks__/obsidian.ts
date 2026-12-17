@@ -91,3 +91,27 @@ export interface Workspace {
 }
 
 export function setIcon(_el: unknown, _name: string): void {}
+
+export class Menu {
+  static last: Menu | null = null;
+  items: { title: string; onClick: () => void }[] = [];
+  constructor() {
+    Menu.last = this;
+  }
+  addItem(cb: (item: { setTitle(t: string): unknown; setIcon(i: string): unknown; setChecked(c: boolean): unknown; onClick(f: () => void): unknown }) => void): this {
+    const entry = { title: "", onClick: () => {} };
+    const item = {
+      setTitle: (t: string) => ((entry.title = t), item),
+      setIcon: () => item,
+      setChecked: () => item,
+      onClick: (f: () => void) => ((entry.onClick = f), item),
+    };
+    cb(item);
+    this.items.push(entry);
+    return this;
+  }
+  addSeparator(): this {
+    return this;
+  }
+  showAtMouseEvent(): void {}
+}

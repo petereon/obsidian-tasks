@@ -1,37 +1,48 @@
-import React from "react";
+import React, { useState } from "react";
 import type { Task } from "../types";
 import { TaskItem } from "./TaskItem";
+import { usePanel } from "./PanelContext";
 
 interface Props {
   task: Task;
   depth: number;
   completed: boolean;
-  childrenByParent: Map<string, Task[]>;
-  onToggle: (task: Task) => void;
-  onSkip?: (task: Task) => void;
+  /** List the task on its own (no nested subtasks), with its parent as context. */
+  flat?: boolean;
 }
 
-// Renders a task row plus its subtasks (recursively, indented). The parent's
-// `completed` flag reflects which bucket/section it's rendered in; a child's
-// own completed state is used instead, since children aren't independently
-// bucketed — they always render nested under their parent.
-export function TaskTree({ task, depth, completed, childrenByParent, onToggle, onSkip }: Props) {
-  const children = childrenByParent.get(task.id) ?? [];
+// A task row plus its subtasks. Completed subtasks stay hidden behind a toggle so a
+// parent only shows what is left to do; the progress badge collapses the lot.
+export function TaskTree({ task, depth, completed, flat = false }: Props) {
+  const { childrenByParent, tasksById } = usePanel();
+  const [expanded, setExpanded] = useState(true);
+  const [showDone, setShowDone] = useState(false);
+
+  const children = flat ? [] : childrenByParent.get(task.id) ?? [];
+  const open = children.filter((c) => !c.completed);
+  const done = children.filter((c) => c.completed);
+  const parentText = flat && task.parentId ? tasksById.get(task.parentId)?.text : undefined;
+  const progress =
+    children.length > 0
+      ? { done: done.length, total: children.length, expanded, onToggle: () => setExpanded((e) => !e) }
+      : undefined;
+
+  const child = (c: Task) => <TaskTree key={c.id} task={c} depth={depth + 1} completed={c.completed} />;
 
   return (
     <>
-      <TaskItem task={task} completed={completed} onToggle={onToggle} onSkip={onSkip} indent={depth} />
-      {children.map((child) => (
-        <TaskTree
-          key={child.id}
-          task={child}
-          depth={depth + 1}
-          completed={child.completed}
-          childrenByParent={childrenByParent}
-          onToggle={onToggle}
-          onSkip={onSkip}
-        />
-      ))}
+      <TaskItem task={task} completed={completed} indent={depth} parentText={parentText} progress={progress} />
+      {expanded && open.map(child)}
+      {expanded && done.length > 0 && (
+        <button
+          className="tasks-item__done-toggle"
+          style={{ "--tasks-indent": `${(depth + 1) * 18}px` } as React.CSSProperties}
+          onClick={() => setShowDone((s) => !s)}
+        >
+          {showDone ? "Hide completed" : `Show ${done.length} completed`}
+        </button>
+      )}
+      {expanded && showDone && done.map(child)}
     </>
   );
 }

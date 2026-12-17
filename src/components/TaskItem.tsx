@@ -1,12 +1,16 @@
 import React from "react";
-import { TFile } from "obsidian";
+import { Menu, TFile } from "obsidian";
 import type { Task } from "../types";
 import { formatDone, formatDue } from "../formatDue";
-import { setDueDate } from "../TaskToggler";
+import { resolveNaturalDate } from "../naturalDate";
+import { sourceTrail } from "../sourceTrail";
+import { scheduleTask, setAnytime, setPriority, setStatus, setDueDate } from "../TaskToggler";
 import { DueDateModal } from "../modals/DueDateModal";
 import { useApp } from "./AppContext";
+import { InlineText } from "./InlineText";
+import { usePanel } from "./PanelContext";
 
-function LinkIcon() {
+function Icon({ children }: { children: React.ReactNode }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -20,151 +24,195 @@ function LinkIcon() {
       strokeLinejoin="round"
       style={{ display: "block", flexShrink: 0 }}
     >
-      <path d="M9 17H7A5 5 0 0 1 7 7h2" />
-      <path d="M15 7h2a5 5 0 1 1 0 10h-2" />
-      <line x1="8" y1="12" x2="16" y2="12" />
+      {children}
     </svg>
   );
 }
 
-function SkipIcon() {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="12"
-      height="12"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ display: "block", flexShrink: 0 }}
-    >
-      <polygon points="5 4 15 12 5 20 5 4" />
-      <line x1="19" y1="5" x2="19" y2="19" />
-    </svg>
-  );
-}
+const SkipIcon = () => (
+  <Icon>
+    <polygon points="5 4 15 12 5 20 5 4" />
+    <line x1="19" y1="5" x2="19" y2="19" />
+  </Icon>
+);
 
-function RepeatIcon() {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="12"
-      height="12"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ display: "block", flexShrink: 0 }}
-    >
-      <path d="m17 2 4 4-4 4" />
-      <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
-      <path d="m7 22-4-4 4-4" />
-      <path d="M21 13v1a4 4 0 0 1-4 4H3" />
-    </svg>
-  );
-}
+const RepeatIcon = () => (
+  <Icon>
+    <path d="m17 2 4 4-4 4" />
+    <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+    <path d="m7 22-4-4 4-4" />
+    <path d="M21 13v1a4 4 0 0 1-4 4H3" />
+  </Icon>
+);
 
 interface Props {
   task: Task;
   completed?: boolean;
-  onToggle: (task: Task) => void;
-  onSkip?: (task: Task) => void;
   /** Nesting depth for a subtask; 0 for a top-level task. */
   indent?: number;
+  /** Set when a subtask is listed on its own, so it keeps its context. */
+  parentText?: string;
+  /** Subtask progress shown on a parent; the badge toggles its subtasks. */
+  progress?: { done: number; total: number; expanded: boolean; onToggle: () => void };
 }
 
-export function TaskItem({ task, completed = false, onToggle, onSkip, indent = 0 }: Props) {
-  const app = useApp();
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 
-  function openFile(e: React.MouseEvent) {
+export function TaskItem({ task, completed = false, indent = 0, parentText, progress }: Props) {
+  const app = useApp();
+  const { onToggle, onSkip, pendingIds } = usePanel();
+  const checked = completed || pendingIds.has(task.id);
+
+  const fileOf = () => {
+    const f = app.vault.getAbstractFileByPath(task.filePath);
+    return f instanceof TFile ? f : null;
+  };
+
+  function openFile(e: React.SyntheticEvent) {
     e.preventDefault();
-    const file = app.vault.getAbstractFileByPath(task.filePath);
-    if (!(file instanceof TFile)) return;
-    const leaf = app.workspace.getLeaf(false);
-    void leaf.openFile(file, { eState: { line: task.line } });
+    const file = fileOf();
+    if (!file) return;
+    void app.workspace.getLeaf(false).openFile(file, { eState: { line: task.line } });
   }
 
-  function openDueDateEditor(e: React.MouseEvent) {
-    e.preventDefault();
-    const file = app.vault.getAbstractFileByPath(task.filePath);
-    if (!(file instanceof TFile)) return;
+  function previewSource(e: React.MouseEvent) {
+    app.workspace.trigger("hover-link", {
+      event: e.nativeEvent,
+      source: "tasks-panel",
+      hoverParent: { hoverPopover: null },
+      targetEl: e.currentTarget,
+      linktext: task.filePath,
+      sourcePath: task.filePath,
+    });
+  }
 
+  function openDueDateEditor(e?: React.SyntheticEvent) {
+    e?.preventDefault();
+    const file = fileOf();
+    if (!file) return;
     new DueDateModal(app, task.due, task.hasTime, (date, hasTime) => {
       void setDueDate(app.vault, file, task.line, date, hasTime);
     }).open();
   }
 
+  function plan(word: string) {
+    const file = fileOf();
+    const date = resolveNaturalDate(word, new Date());
+    if (file && date) void scheduleTask(app.vault, file, task.line, date);
+  }
+
+  function openMenu(e: React.MouseEvent) {
+    const file = fileOf();
+    if (!file) return;
+    const menu = new Menu();
+    const item = (title: string, icon: string, run: () => void) =>
+      menu.addItem((i) => i.setTitle(title).setIcon(icon).onClick(run));
+    item("Plan for next week", "calendar-clock", () => plan("next week"));
+    item("Set due date…", "calendar", () => openDueDateEditor());
+    menu.addSeparator();
+    item("Priority: high", "flag", () => void setPriority(app.vault, file, task.line, "high"));
+    item("Priority: medium", "flag", () => void setPriority(app.vault, file, task.line, "medium"));
+    item("Priority: low", "flag", () => void setPriority(app.vault, file, task.line, "low"));
+    item("Clear priority", "x", () => void setPriority(app.vault, file, task.line, null));
+    menu.addSeparator();
+    if (task.status !== "in-progress") item("Mark in progress", "play", () => void setStatus(app.vault, file, task.line, "in-progress"));
+    if (task.status !== "waiting") item("Mark waiting", "clock", () => void setStatus(app.vault, file, task.line, "waiting"));
+    if (task.status !== "open") item("Mark open", "circle", () => void setStatus(app.vault, file, task.line, "open"));
+    item("Cancel task", "ban", () => void setStatus(app.vault, file, task.line, "cancelled"));
+    item(task.anytime ? "Remove from Anytime" : "Move to Anytime", "infinity", () => void setAnytime(app.vault, file, task.line, !task.anytime));
+    menu.addSeparator();
+    item("Open note at this line", "file-text", () => openFile(e));
+    menu.showAtMouseEvent(e.nativeEvent);
+  }
+
+  const today = startOfDay(new Date());
+  const overdue = !checked && task.due !== null && startOfDay(task.due) < today;
   const dueLabel = formatDue(task.due, task.hasTime);
+  const scheduledLabel = task.scheduled ? formatDue(task.scheduled, false) : "";
   const doneLabel = task.completedAt ? `done ${formatDone(task.completedAt)}` : null;
 
-  const style =
-    indent > 0 ? ({ "--tasks-indent": `${indent * 18}px` } as React.CSSProperties) : undefined;
+  const trail = sourceTrail(task, parentText);
+  const style = indent > 0 ? ({ "--tasks-indent": `${indent * 18}px` } as React.CSSProperties) : undefined;
+  const classes = [
+    "tasks-item",
+    checked ? "tasks-item--completed" : "",
+    task.priority && !checked ? `tasks-item--${task.priority}` : "",
+    task.status === "waiting" ? "tasks-item--waiting" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
-    <div
-      className={`tasks-item${completed ? " tasks-item--completed" : ""}${
-        task.priority && !completed ? ` tasks-item--${task.priority}` : ""
-      }`}
-      style={style}
-      title={task.priority ? `Priority: ${task.priority}` : undefined}
-    >
+    <div className={classes} style={style} title={task.priority ? `Priority: ${task.priority}` : undefined}>
       <input
         type="checkbox"
         className="tasks-item__checkbox"
-        checked={completed}
+        aria-label={`Complete: ${task.text}`}
+        checked={checked}
         onChange={() => onToggle(task)}
       />
-      <span className="tasks-item__text" onClick={openFile} role="button" tabIndex={0}>
-        {task.text}
-      </span>
-      <span className="tasks-item__meta">
-        {task.repeat && (
-          <span className="tasks-item__repeat" title="Recurring task">
-            <RepeatIcon />
+      <div className="tasks-item__main">
+        <div className="tasks-item__title">
+          <span className="tasks-item__text" onClick={openFile} role="button" tabIndex={0}>
+            <InlineText text={task.text} />
+          </span>
+          {progress && (
+            <button
+              className="tasks-item__progress"
+              aria-expanded={progress.expanded}
+              aria-label={`Subtasks: ${progress.done} of ${progress.total} done`}
+              onClick={progress.onToggle}
+            >
+              {progress.done}/{progress.total}
+            </button>
+          )}
+        </div>
+        {indent === 0 && (
+          <span className="tasks-item__source" onClick={openFile} onMouseOver={previewSource} role="button" tabIndex={0} title={task.filePath}>
+            {trail.join(" › ")}
           </span>
         )}
-        {task.repeat && task.due && !completed && onSkip && (
-          <span
-            className="tasks-item__skip"
-            onClick={(e) => {
-              e.preventDefault();
-              onSkip(task);
-            }}
-            role="button"
-            tabIndex={0}
-            title="Skip to next occurrence"
-          >
-            <SkipIcon />
-          </span>
-        )}
-        {doneLabel && <span className="tasks-item__done">{doneLabel}</span>}
-        {!doneLabel && dueLabel && (
-          <span
-            className="tasks-item__due"
-            onClick={openDueDateEditor}
-            role="button"
-            tabIndex={0}
-            title="Edit due date"
-          >
-            {dueLabel}
-          </span>
-        )}
-      </span>
-      <span
-        className="tasks-item__file"
-        onClick={openFile}
-        role="button"
-        tabIndex={0}
-        title={task.fileName}
-      >
-        <LinkIcon />
-        <span className="tasks-item__file-name">{task.fileName}</span>
-      </span>
+        <div className="tasks-item__meta">
+          {task.status === "waiting" && <span className="tasks-chip tasks-chip--status">Waiting</span>}
+          {task.status === "in-progress" && <span className="tasks-chip tasks-chip--status">In progress</span>}
+          {task.repeat && (
+            <span className="tasks-item__repeat" title="Recurring task">
+              <RepeatIcon />
+            </span>
+          )}
+          {doneLabel && <span className="tasks-item__done">{doneLabel}</span>}
+          {!doneLabel && dueLabel && (
+            <span
+              className={`tasks-item__due${overdue ? " tasks-item__due--overdue" : ""}`}
+              onClick={openDueDateEditor}
+              role="button"
+              tabIndex={0}
+              title="Edit due date"
+            >
+              {dueLabel}
+            </span>
+          )}
+          {!doneLabel && scheduledLabel && <span className="tasks-item__scheduled">planned {scheduledLabel}</span>}
+        </div>
+      </div>
+      {!checked && (
+        <span className="tasks-item__actions">
+          {task.repeat && task.due && (
+            <button className="tasks-item__action" aria-label="Skip to next occurrence" title="Skip to next occurrence" onClick={() => onSkip(task)}>
+              <SkipIcon />
+            </button>
+          )}
+          <button className="tasks-item__action" aria-label="Plan for today" onClick={() => plan("today")}>
+            Today
+          </button>
+          <button className="tasks-item__action" aria-label="Plan for tomorrow" onClick={() => plan("tomorrow")}>
+            Tomorrow
+          </button>
+          <button className="tasks-item__action" aria-label="More actions" onClick={openMenu}>
+            ⋯
+          </button>
+        </span>
+      )}
     </div>
   );
 }
