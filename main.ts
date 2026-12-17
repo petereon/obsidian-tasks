@@ -273,11 +273,19 @@ export default class ObsidianTasksPlugin extends Plugin {
     this.store.subscribe(updateBadge);
   }
 
+  async movePanel(): Promise<void> {
+    const { workspace } = this.app;
+    if (workspace.getLeavesOfType(TASK_PANEL_VIEW_TYPE).length === 0) return;
+    workspace.detachLeavesOfType(TASK_PANEL_VIEW_TYPE);
+    await this.activateView();
+  }
+
   private async activateView(): Promise<void> {
     const { workspace } = this.app;
     let leaf = workspace.getLeavesOfType(TASK_PANEL_VIEW_TYPE)[0];
     if (!leaf) {
-      leaf = workspace.getRightLeaf(false) ?? workspace.getLeaf(true);
+      const side = this.settings.panelSide === "left" ? workspace.getLeftLeaf(false) : workspace.getRightLeaf(false);
+      leaf = side ?? workspace.getLeaf(true);
       await leaf.setViewState({ type: TASK_PANEL_VIEW_TYPE, active: true });
     }
     workspace.revealLeaf(leaf);

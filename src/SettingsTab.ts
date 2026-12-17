@@ -5,6 +5,7 @@ interface PluginHost {
   settings: PluginSettings;
   saveSettings(): Promise<void>;
   initialScan(): Promise<void>;
+  movePanel(): Promise<void>;
 }
 
 export class TasksSettingsTab extends PluginSettingTab {
@@ -72,6 +73,21 @@ export class TasksSettingsTab extends PluginSettingTab {
           .onChange(async (value) => {
             this.plugin.settings.quickAddInboxPath = value.trim();
             await this.plugin.saveSettings();
+          }),
+      );
+
+    new Setting(containerEl)
+      .setName("Panel side")
+      .setDesc("Which sidebar the Tasks panel opens in. An already-open panel moves right away.")
+      .addDropdown((dd) =>
+        dd
+          .addOption("right", "Right sidebar")
+          .addOption("left", "Left sidebar")
+          .setValue(this.plugin.settings.panelSide)
+          .onChange(async (value) => {
+            this.plugin.settings.panelSide = value as PluginSettings["panelSide"];
+            await this.plugin.saveSettings();
+            await this.plugin.movePanel();
           }),
       );
   }
