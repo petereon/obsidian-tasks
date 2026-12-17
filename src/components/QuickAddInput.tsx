@@ -18,7 +18,7 @@ export function QuickAddInput({ onSubmit }: Props) {
       <input
         type="text"
         className="qa__input"
-        placeholder="Task description"
+        placeholder="Task, e.g. Call dentist tomorrow"
         value={text}
         autoFocus
         onChange={(e) => setText(e.target.value)}

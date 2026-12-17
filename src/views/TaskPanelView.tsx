@@ -2,8 +2,14 @@ import { ItemView, WorkspaceLeaf } from "obsidian";
 import { StrictMode } from "react";
 import { Root, createRoot } from "react-dom/client";
 import type { TaskStore } from "../TaskStore";
-import { TaskPanel } from "../components/TaskPanel";
+import { TaskPanel, type DisplayPrefs } from "../components/TaskPanel";
 import { AppContext } from "../components/AppContext";
+
+export interface PanelExtras {
+  onQuickAdd: () => void;
+  getPrefs: () => DisplayPrefs;
+  onPrefsChange: (prefs: DisplayPrefs) => void;
+}
 
 export const TASK_PANEL_VIEW_TYPE = "obsidian-tasks-panel";
 
@@ -11,11 +17,13 @@ export class TaskPanelView extends ItemView {
   private root: Root | null = null;
   private store: TaskStore;
   private onRefresh: () => Promise<void>;
+  private extras: PanelExtras;
 
-  constructor(leaf: WorkspaceLeaf, store: TaskStore, onRefresh: () => Promise<void>) {
+  constructor(leaf: WorkspaceLeaf, store: TaskStore, onRefresh: () => Promise<void>, extras: PanelExtras) {
     super(leaf);
     this.store = store;
     this.onRefresh = onRefresh;
+    this.extras = extras;
   }
 
   getViewType(): string {
@@ -35,7 +43,13 @@ export class TaskPanelView extends ItemView {
     this.root.render(
       <StrictMode>
         <AppContext.Provider value={this.app}>
-          <TaskPanel store={this.store} onRefresh={this.onRefresh} />
+          <TaskPanel
+            store={this.store}
+            onRefresh={this.onRefresh}
+            onQuickAdd={this.extras.onQuickAdd}
+            prefs={this.extras.getPrefs()}
+            onPrefsChange={this.extras.onPrefsChange}
+          />
         </AppContext.Provider>
       </StrictMode>
     );

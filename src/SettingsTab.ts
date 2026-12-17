@@ -61,6 +61,20 @@ export class TasksSettingsTab extends PluginSettingTab {
       });
 
     new Setting(containerEl)
+      .setName("Quick add goes to")
+      .setDesc("The inbox note below, or whichever note you have open.")
+      .addDropdown((dd) =>
+        dd
+          .addOption("inbox", "Inbox note")
+          .addOption("current", "Current note")
+          .setValue(this.plugin.settings.quickAddTarget)
+          .onChange(async (value) => {
+            this.plugin.settings.quickAddTarget = value as PluginSettings["quickAddTarget"];
+            await this.plugin.saveSettings();
+          }),
+      );
+
+    new Setting(containerEl)
       .setName("Quick-add inbox note")
       .setDesc(
         "Vault-relative path (including .md) that \"Quick add task\" appends new tasks to. " +
