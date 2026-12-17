@@ -237,7 +237,7 @@ export function TaskPanel({ store, onRefresh }: Props) {
             className={`tasks-panel__tab${mode === "grouped" ? " tasks-panel__tab--active" : ""}`}
             onClick={() => setMode("grouped")}
           >
-            Grouped
+            Schedule
           </button>
           <button
             className={`tasks-panel__tab${mode === "flat" ? " tasks-panel__tab--active" : ""}`}
