@@ -51,6 +51,27 @@ describe("withMeeting", () => {
     expect(t).toMatchObject({ due: at(22), hasTime: false, meeting: { title: "Meeting d" } });
   });
 
+  it("borrows no deadline from a timed meeting that has started, and takes a later one the same day", () => {
+    const today = indexEvents({ events: [
+      record("evt-gggggggg", { dateTime: at(22, 8).toISOString() }),
+      record("evt-hhhhhhhh", { dateTime: at(22, 16).toISOString() }),
+    ] });
+    const during = withMeeting(task("send notes", { noteEvents: ["evt-gggggggg"] }), today, now);
+    expect(during.meeting?.title).toBe("Meeting g");
+    expect(during.due).toBeNull();
+    const both = withMeeting(task("prepare", { noteEvents: ["evt-gggggggg", "evt-hhhhhhhh"] }), today, now);
+    expect(both).toMatchObject({ due: at(22, 16), meeting: { title: "Meeting h" } });
+  });
+
+  it("treats any matching run of backticks as code", () => {
+    for (const text of ["doc ``[event:: evt-aaaaaaaa]`` syntax", "a ``x ` [event:: evt-aaaaaaaa]`` b"]) {
+      const t = task(text);
+      expect(withMeeting(t, index, now)).toBe(t);
+    }
+    const unmatched = withMeeting(task("a `` b [event:: evt-aaaaaaaa]"), index, now);
+    expect(unmatched).toMatchObject({ text: "a `` b", meeting: { title: "Meeting a" } });
+  });
+
   it("never replaces an own due date, nor dates recurring, anytime, completed or declined-meeting tasks", () => {
     const ref = "x [event:: evt-aaaaaaaa]";
     expect(withMeeting(task(ref, { due: at(30) }), index, now).due).toEqual(at(30));

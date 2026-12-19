@@ -95,7 +95,7 @@ export class TasksSettingsTab extends PluginSettingTab {
       .setName("Events file")
       .setDesc(
         "YAML file of calendar events. Tasks that reference one ([event:: …] or an event note property) show the " +
-        "meeting; without a due date of their own they are due when it starts, until that day has passed. Empty turns this off.",
+        "meeting; without a due date of their own they are due when it starts, until it has started (all-day: until the day has passed). Empty turns this off.",
       )
       .addText((text) =>
         text

@@ -47,10 +47,9 @@ export default class ObsidianTasksPlugin extends Plugin {
       void Notification.requestPermission();
     }
 
-    let day = new Date().toDateString();
     this.registerInterval(
       window.setInterval(() => {
-        if (day !== (day = new Date().toDateString())) this.store.refresh(); // meeting deadlines move with the day
+        this.store.refresh(); // meeting deadlines end when the meeting starts; day labels move at midnight
         this.notifier.check(this.store.getAllTasks(), this.settings.notifyThresholdMinutes);
       }, 60_000),
     );

@@ -12,7 +12,7 @@ export class TaskStore {
     this.notify();
   }
 
-  /** Meeting labels and borrowed deadlines depend on the current day. */
+  /** Meeting labels and borrowed deadlines depend on the current time. */
   refresh(): void {
     this.notify();
   }

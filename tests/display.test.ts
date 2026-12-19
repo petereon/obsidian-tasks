@@ -129,3 +129,11 @@ describe("listWithInheritedPlan", () => {
     expect(child.due).toBeNull();
   });
 });
+
+describe("listWithInheritedPlan and borrowed deadlines", () => {
+  it("never hands a meeting's date down to a subtask, where recurrence could write it", () => {
+    const parent = task({ text: "parent", due: day(12), dueFromEvent: true });
+    const child = task({ text: "child", due: null, parentId: parent.id });
+    expect(listWithInheritedPlan([parent, child])[1].due).toBeNull();
+  });
+});

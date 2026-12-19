@@ -88,6 +88,7 @@ export function listWithInheritedPlan(tasks: Task[]): Task[] {
     const parent = t.parentId ? byId.get(t.parentId) : undefined;
     if (!parent || t.due || t.anytime) return t;
     const p = effective(parent);
+    if (p.dueFromEvent) return t; // a meeting's date must not reach a subtask: recurrence would write it to the note
     return { ...t, due: p.due, hasTime: p.hasTime, anytime: p.anytime };
   };
   return tasks.map(effective);

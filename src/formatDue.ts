@@ -1,4 +1,4 @@
-import { viewLocale } from "./locale";
+import { viewHourCycle, viewLocale } from "./locale";
 
 export function formatDue(
   due: Date | null,
@@ -14,7 +14,7 @@ export function formatDue(
   const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
 
   const timeSuffix = hasTime
-    ? ` ${new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(due)}`
+    ? ` ${new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hourCycle: viewHourCycle } as Intl.DateTimeFormatOptions).format(due)}`
     : "";
 
   if (diffDays === 0) return `today${timeSuffix}`;

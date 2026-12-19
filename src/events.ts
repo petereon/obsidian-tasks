@@ -16,8 +16,9 @@ export interface EventInfo {
 export type EventIndex = Map<string, EventInfo>;
 
 const ID = /^evt-[a-z2-7]{8}$/;
-// a code span (kept as written) or an event field (with the space before it)
-const CODE_OR_EVENT = /(`[^`]*`)|\s*\[event::\s*(evt-[a-z2-7]{8})\s*\]/g;
+// a code span or a stray backtick run (both kept as written), or an event field with the space before it.
+// A span closes on a run of the same length; no lookbehind, which older iOS cannot parse.
+const CODE_OR_EVENT = /((`+)(?!`).*?[^`]\2(?!`)|`+)|\s*\[event::\s*(evt-[a-z2-7]{8})\s*\]/g;
 
 // YAML parsers hand over dates either as strings or as Date objects (all-day ones at UTC midnight).
 function startOf(start: any): { start: Date | null; hasTime: boolean } {
@@ -60,11 +61,12 @@ const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).ge
 
 /**
  * The task with its meeting attached: the nearest linked one that is today or ahead, else the latest past one.
- * A task without its own due date borrows the start of a meeting still ahead (or today) as a prep deadline.
+ * A task without its own due date borrows the start of a meeting as a prep deadline: a timed one until it starts, an
+ * all-day one through its day. Action items written during a meeting therefore get no date from it.
  */
 export function withMeeting(task: Task, index: EventIndex, now: Date): Task {
   const ids: string[] = [];
-  task.text.replace(CODE_OR_EVENT, (all, _code, id) => (id && ids.push(id), all));
+  task.text.replace(CODE_OR_EVENT, (all, _code, _ticks, id) => (id && ids.push(id), all));
   const found = [...new Set([...ids, ...(task.noteEvents ?? [])])]
     .map((id) => index.get(id))
     .filter((e): e is EventInfo & { start: Date } => !!e?.start)
@@ -72,14 +74,15 @@ export function withMeeting(task: Task, index: EventIndex, now: Date): Task {
   if (!found.length) return task;
 
   const ahead = found.filter((e) => day(e.start) >= day(now));
-  const meeting = ahead.find((e) => e.plannable) ?? ahead[0] ?? found[found.length - 1];
+  const open = (e: { start: Date; hasTime: boolean }) => (e.hasTime ? e.start > now : day(e.start) >= day(now));
+  const meeting = ahead.find((e) => e.plannable && open(e)) ?? ahead.find((e) => e.plannable) ?? ahead[0] ?? found[found.length - 1];
   const out: Task = {
     ...task,
-    text: task.text.replace(CODE_OR_EVENT, (all, code, id) => (code || !index.has(id) ? all : "")).trim(),
+    text: task.text.replace(CODE_OR_EVENT, (all, code, _ticks, id) => (code || !index.has(id) ? all : "")).trim(),
     meeting: { title: meeting.title, start: meeting.start, hasTime: meeting.hasTime },
   };
   // a derived date must never reach recurrence (which rewrites [due::]) or override "intentionally undated"
-  if (!task.due && !task.repeat && !task.anytime && !task.completed && meeting.plannable && day(meeting.start) >= day(now)) {
+  if (!task.due && !task.repeat && !task.anytime && !task.completed && meeting.plannable && open(meeting)) {
     out.due = meeting.start;
     out.hasTime = meeting.hasTime;
     out.dueFromEvent = true;

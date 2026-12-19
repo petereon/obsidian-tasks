@@ -1,4 +1,4 @@
-import { regionalLocale } from "../src/locale";
+import { forcedHourCycle, regionalLocale } from "../src/locale";
 
 describe("regionalLocale", () => {
   it("combines the app language with the region override", () => {
@@ -15,5 +15,14 @@ describe("regionalLocale", () => {
   it("leaves it to the app when there is no usable region", () => {
     expect(regionalLocale("", "en-US")).toBeUndefined();
     expect(regionalLocale("garbage", "en-US")).toBeUndefined();
+  });
+});
+
+describe("forcedHourCycle", () => {
+  it("lets the macOS 24-hour and 12-hour switches win over the region", () => {
+    expect(forcedHourCycle("1", "")).toBe("h23");
+    expect(forcedHourCycle("", "1")).toBe("h12");
+    expect(forcedHourCycle("0", "0")).toBeUndefined();
+    expect(forcedHourCycle("", "")).toBeUndefined();
   });
 });

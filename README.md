@@ -128,7 +128,7 @@ If your vault has an events file (YAML with an `events` list of `id`, `summary`,
 
 - The row shows the meeting's title and time.
 - A task **without its own `[due::]`** is due when the meeting starts, so it works as preparation: it shows under Upcoming, then Today, and a timed one notifies you beforehand. Nothing is written to your note.
-- Once the meeting's day has passed, the task keeps the label and loses that deadline, so action items written during a meeting are never instantly overdue.
+- Once a timed meeting has started (an all-day one: once its day has passed), the task keeps the label and loses that deadline, so action items written during a meeting don't come out due at that meeting.
 - Recurring and `[anytime::]` tasks get the label only, as do tasks of declined or cancelled meetings. With several meetings, the nearest one still ahead counts.
 
 Changes to the file show within about ten seconds. Set the file under **Settings → Tasks Panel → Events file** (default `Calendar/events.yaml`; empty turns this off).
