@@ -29,6 +29,8 @@ export interface HeadingRef {
 export interface FileContext {
   project: string | null;
   headings: HeadingRef[];
+  /** Event ids from the note properties */
+  events?: string[];
 }
 
 const NO_CONTEXT: FileContext = { project: null, headings: [] };
@@ -139,6 +141,7 @@ export function parseTasksFromFile(
       tags,
       project: ctx.project,
       heading: headingFor(lineNumber, ctx.headings),
+      ...(ctx.events?.length && { noteEvents: ctx.events }),
     });
   }
 

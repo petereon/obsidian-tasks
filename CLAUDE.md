@@ -30,6 +30,7 @@ Plugin entry point is `main.ts` (root, not in `src/`) — the `ObsidianTasksPlug
 
 - **`TaskParser.ts`** — pure function `parseTasksFromFile(filePath, content, listItems)`. Reads Obsidian's `ListItemCache` (from `metadataCache`) to find checkbox lines, then regex-parses `[due:: ...]` and `[done:: ...]` annotations out of the raw line text. This is the only place that understands the annotation syntax for *reading*.
 - **`TaskStore.ts`** — an in-memory `Map<filePath, Task[]>` with a pub/sub `subscribe()`. Single source of truth the React UI renders from; `main.ts` calls `updateFile`/`removeFile` after every parse.
+- **`events.ts`** — meeting links, from the events YAML plus `[event::]` / `event` properties only (no other plugin's code); `TaskStore.getAllTasks` applies them, so borrowed dates (`dueFromEvent`) are never written to notes.
 - **`TaskToggler.ts`** — writes back to the file via `vault.process`: `toggleTask`/`toggleTaskCascade` (checkbox + `[done::]`), `setStatus`, `setAnytime`, `setPriority`, `setDueDate`, `moveDue` (moves `[due::]` to a day, keeping its time, and clears `[anytime::]`). This is the only place that *writes* task lines.
 - **`Notifier.ts`** — polled every 60s from `main.ts`. Tracks per-task "already notified" state (keyed by task id + due timestamp, so editing a due date re-arms it) and fires both an OS `Notification` and an in-app `Notice` for timed tasks entering the threshold window.
 - **`src/views/TaskPanelView.tsx`** — the `ItemView` that mounts a React root (`createRoot`) into the sidebar leaf.

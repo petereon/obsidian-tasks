@@ -186,6 +186,13 @@ export function TaskItem({ task, completed = false, indent = 0, parentText, prog
               <RepeatIcon />
             </span>
           )}
+          {task.meeting && (
+            <span className="tasks-chip tasks-chip--meeting" title={`Meeting: ${task.meeting.title}`}>
+              {task.meeting.title}
+              {/* the due label already shows the time when the deadline is the meeting's */}
+              {!task.dueFromEvent && ` · ${formatDue(task.meeting.start, task.meeting.hasTime)}`}
+            </span>
+          )}
           {doneLabel && <span className="tasks-item__done">{doneLabel}</span>}
           {!doneLabel && dueLabel && (
             <span
@@ -193,7 +200,7 @@ export function TaskItem({ task, completed = false, indent = 0, parentText, prog
               onClick={openDueDateEditor}
               role="button"
               tabIndex={0}
-              title="Edit due date"
+              title={task.dueFromEvent ? "From the meeting. Click to set your own due date" : "Edit due date"}
             >
               {dueLabel}
             </span>

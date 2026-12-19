@@ -40,4 +40,10 @@ export interface Task {
   project: string | null;
   /** Text of the nearest heading above the task, or null */
   heading: string | null;
+  /** Event ids from the note's `event` / `events` properties */
+  noteEvents?: string[];
+  /** The linked meeting, added when tasks are read from the store (see events.ts) */
+  meeting?: { title: string; start: Date; hasTime: boolean };
+  /** true when `due` is borrowed from the meeting rather than written in the note */
+  dueFromEvent?: boolean;
 }

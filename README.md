@@ -15,6 +15,7 @@ An [Obsidian](https://obsidian.md) plugin that aggregates every task across your
 - **Desktop notifications** — fires a notification N minutes before a timed task is due (configurable)
 - **Completion timestamps** — checking a task writes `[done:: YYYY-MM-DD HH:MM]` back to the file; unchecking strips it
 - **Jump to source** — click a task or its filename to open the note at the exact line
+- **Meeting tasks** — tasks linked to a calendar event show the meeting, and undated ones are due when it starts
 - **Ribbon badge** — the sidebar icon shows a count of overdue + due-today tasks at a glance
 
 ## Installation
@@ -120,6 +121,17 @@ Capture a task from anywhere via the **+** button in the panel (hover it to see 
 ### Notifications
 
 Only tasks with a specific time trigger notifications. Configure the lead time in **Settings → Tasks Panel → Notification threshold** (default: 15 minutes). Click a notification to jump to the task.
+
+## Meeting tasks
+
+If your vault has an events file (YAML with an `events` list of `id`, `summary`, `start`; the [Google Calendar Events](https://github.com/petereon/obsidian-gcal) plugin writes one), tasks can belong to a meeting. A task belongs to it when its line has `[event:: evt-…]`, or its note has an `event` or `events` property with that ID. The two plugins never call each other: Tasks Panel only reads the file.
+
+- The row shows the meeting's title and time.
+- A task **without its own `[due::]`** is due when the meeting starts, so it works as preparation: it shows under Upcoming, then Today, and a timed one notifies you beforehand. Nothing is written to your note.
+- Once the meeting's day has passed, the task keeps the label and loses that deadline, so action items written during a meeting are never instantly overdue.
+- Recurring and `[anytime::]` tasks get the label only, as do tasks of declined or cancelled meetings. With several meetings, the nearest one still ahead counts.
+
+Changes to the file show within about ten seconds. Set the file under **Settings → Tasks Panel → Events file** (default `Calendar/events.yaml`; empty turns this off).
 
 ## Development
 

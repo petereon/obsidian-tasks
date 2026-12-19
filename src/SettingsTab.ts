@@ -6,6 +6,7 @@ interface PluginHost {
   saveSettings(): Promise<void>;
   initialScan(): Promise<void>;
   movePanel(): Promise<void>;
+  loadEvents(): Promise<void>;
 }
 
 export class TasksSettingsTab extends PluginSettingTab {
@@ -87,6 +88,23 @@ export class TasksSettingsTab extends PluginSettingTab {
           .onChange(async (value) => {
             this.plugin.settings.quickAddInboxPath = value.trim();
             await this.plugin.saveSettings();
+          }),
+      );
+
+    new Setting(containerEl)
+      .setName("Events file")
+      .setDesc(
+        "YAML file of calendar events. Tasks that reference one ([event:: …] or an event note property) show the " +
+        "meeting; without a due date of their own they are due when it starts, until that day has passed. Empty turns this off.",
+      )
+      .addText((text) =>
+        text
+          .setPlaceholder("Calendar/events.yaml")
+          .setValue(this.plugin.settings.eventsFile)
+          .onChange(async (value) => {
+            this.plugin.settings.eventsFile = value.trim();
+            await this.plugin.saveSettings();
+            await this.plugin.loadEvents();
           }),
       );
 

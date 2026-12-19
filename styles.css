@@ -1156,3 +1156,12 @@
   color: var(--text-muted);
   font-size: 12px;
 }
+
+/* The meeting a task belongs to */
+.tasks-panel .tasks-chip--meeting {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}

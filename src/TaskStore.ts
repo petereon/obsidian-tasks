@@ -1,8 +1,21 @@
+import { type EventIndex, withMeeting } from "./events";
 import type { Task } from "./types";
 
 export class TaskStore {
   private fileMap = new Map<string, Task[]>();
   private listeners: Array<() => void> = [];
+
+  private events: EventIndex = new Map();
+
+  setEvents(events: EventIndex): void {
+    this.events = events;
+    this.notify();
+  }
+
+  /** Meeting labels and borrowed deadlines depend on the current day. */
+  refresh(): void {
+    this.notify();
+  }
 
   updateFile(filePath: string, tasks: Task[]): void {
     this.fileMap.set(filePath, tasks);
@@ -24,7 +37,9 @@ export class TaskStore {
     for (const tasks of this.fileMap.values()) {
       all.push(...tasks);
     }
-    return all;
+    if (!this.events.size) return all;
+    const now = new Date();
+    return all.map((t) => withMeeting(t, this.events, now));
   }
 
   subscribe(fn: () => void): () => void {

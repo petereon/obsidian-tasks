@@ -1,4 +1,5 @@
-import { Notice, Plugin, TFile } from "obsidian";
+import { normalizePath, Notice, parseYaml, Plugin, TFile } from "obsidian";
+import { indexEvents, noteEventIds } from "./src/events";
 import { parseTasksFromFile, resolveProject, shouldExcludeFile } from "./src/TaskParser";
 import { TaskStore } from "./src/TaskStore";
 import { advanceRecurringTask, setStatus, toggleTask } from "./src/TaskToggler";
@@ -23,6 +24,7 @@ export default class ObsidianTasksPlugin extends Plugin {
   private store: TaskStore = new TaskStore();
   private debounceTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private notifier!: Notifier;
+  private eventsStamp = "";
   settings: PluginSettings = { ...DEFAULT_SETTINGS };
 
   async loadSettings(): Promise<void> {
@@ -43,8 +45,10 @@ export default class ObsidianTasksPlugin extends Plugin {
       void Notification.requestPermission();
     }
 
+    let day = new Date().toDateString();
     this.registerInterval(
       window.setInterval(() => {
+        if (day !== (day = new Date().toDateString())) this.store.refresh(); // meeting deadlines move with the day
         this.notifier.check(this.store.getAllTasks(), this.settings.notifyThresholdMinutes);
       }, 60_000),
     );
@@ -153,7 +157,9 @@ export default class ObsidianTasksPlugin extends Plugin {
       // visible on a fresh install / mobile) — adding the icon before that can
       // leave it invisible until some unrelated layout change repaints the ribbon.
       this.setupRibbonIcon();
-      void this.initialScan().then(() => {
+      // Polled rather than watched: any writer counts (a plugin, sync, an editor), and a stat is cheap.
+      this.registerInterval(window.setInterval(() => void this.loadEvents(), 10_000));
+      void this.loadEvents().then(() => this.initialScan()).then(() => {
         this.notifier.check(this.store.getAllTasks(), this.settings.notifyThresholdMinutes);
       });
     });
@@ -194,6 +200,22 @@ export default class ObsidianTasksPlugin extends Plugin {
     await Promise.all(files.map((file) => this.parseFile(file)));
   }
 
+  // Plain data: the events YAML, re-read when it changes. A missing file or empty setting means no meeting links;
+  // one that cannot be parsed (half written) keeps the last good copy and is tried again.
+  async loadEvents(): Promise<void> {
+    const path = this.settings.eventsFile && normalizePath(this.settings.eventsFile);
+    const { adapter } = this.app.vault;
+    try {
+      const stat = path ? await adapter.stat(path) : null;
+      const stamp = stat ? `${path}|${stat.mtime}|${stat.size}` : "";
+      if (stamp === this.eventsStamp) return;
+      this.store.setEvents(stat ? indexEvents(parseYaml(await adapter.read(path))) : new Map());
+      this.eventsStamp = stamp;
+    } catch (e) {
+      console.warn("tasks-panel: could not read the events file", e);
+    }
+  }
+
   private scheduleReparse(file: TFile): void {
     const existing = this.debounceTimers.get(file.path);
     if (existing) clearTimeout(existing);
@@ -218,6 +240,7 @@ export default class ObsidianTasksPlugin extends Plugin {
     const newTasks = parseTasksFromFile(file.path, content, cache.listItems ?? [], {
       project: resolveProject(cache.frontmatter, file.parent?.path),
       headings: (cache.headings ?? []).map((h) => ({ line: h.position.start.line, text: h.heading })),
+      events: noteEventIds(cache.frontmatter),
     });
 
     // Detect tasks that just became completed (editor check or panel check) and
