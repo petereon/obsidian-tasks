@@ -1,7 +1,10 @@
+import { viewLocale } from "./locale";
+
 export function formatDue(
   due: Date | null,
   hasTime: boolean,
-  now: Date = new Date()
+  now: Date = new Date(),
+  locale: string | undefined = viewLocale
 ): string {
   if (!due) return "";
 
@@ -11,7 +14,7 @@ export function formatDue(
   const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
 
   const timeSuffix = hasTime
-    ? ` ${String(due.getHours()).padStart(2, "0")}:${String(due.getMinutes()).padStart(2, "0")}`
+    ? ` ${new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(due)}`
     : "";
 
   if (diffDays === 0) return `today${timeSuffix}`;
@@ -19,8 +22,7 @@ export function formatDue(
   if (diffDays < -1) return `${Math.abs(diffDays)} days ago`;
   if (diffDays === 1) return `tomorrow${timeSuffix}`;
 
-  const month = due.toLocaleString("en-US", { month: "short" });
-  return `${month} ${due.getDate()}${timeSuffix}`;
+  return `${new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(due)}${timeSuffix}`;
 }
 
 /** "today" / "yesterday" / "N days ago" up to a week, then a plain local date (no time), then years. */
@@ -33,7 +35,7 @@ export function formatDone(done: Date, now: Date = new Date()): string {
   const years = Math.floor(days / 365);
   if (years === 1) return "a year ago";
   if (years > 1) return `${years} years ago`;
-  return done.toLocaleDateString(undefined, {
+  return done.toLocaleDateString(viewLocale, {
     day: "numeric",
     month: "short",
     ...(done.getFullYear() !== now.getFullYear() && { year: "numeric" }),

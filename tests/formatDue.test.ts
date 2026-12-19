@@ -14,7 +14,7 @@ describe("formatDue", () => {
 
   it("formats today with time", () => {
     const due = new Date(2025, 5, 15, 14, 30, 0);
-    expect(formatDue(due, true, TODAY)).toBe("today 14:30");
+    expect(formatDue(due, true, TODAY, "en-GB")).toBe("today 14:30");
   });
 
   it("formats yesterday", () => {
@@ -24,7 +24,7 @@ describe("formatDue", () => {
 
   it("formats yesterday with time", () => {
     const due = new Date(2025, 5, 14, 9, 0, 0);
-    expect(formatDue(due, true, TODAY)).toBe("yesterday 09:00");
+    expect(formatDue(due, true, TODAY, "en-GB")).toBe("yesterday 09:00");
   });
 
   it("formats multiple days ago", () => {
@@ -39,17 +39,26 @@ describe("formatDue", () => {
 
   it("formats tomorrow with time", () => {
     const due = new Date(2025, 5, 16, 10, 0, 0);
-    expect(formatDue(due, true, TODAY)).toBe("tomorrow 10:00");
+    expect(formatDue(due, true, TODAY, "en-GB")).toBe("tomorrow 10:00");
   });
 
   it("formats future date", () => {
     const due = new Date(2025, 5, 25, 0, 0, 0);
-    expect(formatDue(due, false, TODAY)).toBe("Jun 25");
+    expect(formatDue(due, false, TODAY, "en-US")).toBe("Jun 25");
   });
 
   it("formats future date with time", () => {
     const due = new Date(2025, 5, 25, 8, 5, 0);
-    expect(formatDue(due, true, TODAY)).toBe("Jun 25 08:05");
+    expect(formatDue(due, true, TODAY, "en-GB")).toBe("25 Jun 08:05");
+  });
+});
+
+describe("formatDue in the user's locale", () => {
+  const due = new Date(2025, 5, 25, 14, 30);
+
+  it("orders day and month and writes the time the locale's way", () => {
+    expect(formatDue(due, true, TODAY, "en-GB")).toBe("25 Jun 14:30");
+    expect(formatDue(due, true, TODAY, "en-US")).toMatch(/^Jun 25 0?2:30\sPM$/);
   });
 });
 

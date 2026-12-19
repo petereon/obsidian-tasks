@@ -1,5 +1,6 @@
 import { normalizePath, Notice, parseYaml, Plugin, TFile } from "obsidian";
 import { indexEvents, noteEventIds } from "./src/events";
+import { detectViewLocale } from "./src/locale";
 import { parseTasksFromFile, resolveProject, shouldExcludeFile } from "./src/TaskParser";
 import { TaskStore } from "./src/TaskStore";
 import { advanceRecurringTask, setStatus, toggleTask } from "./src/TaskToggler";
@@ -36,6 +37,7 @@ export default class ObsidianTasksPlugin extends Plugin {
   }
 
   async onload(): Promise<void> {
+    detectViewLocale();
     await this.loadSettings();
 
     this.notifier = new Notifier(this.app);

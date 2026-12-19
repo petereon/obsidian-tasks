@@ -1,6 +1,7 @@
 import React from "react";
 import type { Task } from "../types";
 import { Section } from "./Section";
+import { viewLocale } from "../locale";
 
 interface Props {
   completedTasks: Task[];
@@ -14,12 +15,11 @@ export function formatHistoryDateHeader(date: Date, now: Date): string {
   if (diffDays === 0) return "Today";
   if (diffDays === -1) return "Yesterday";
 
-  const month = date.toLocaleString("en-US", { month: "short" });
-  const day = date.getDate();
-  if (date.getFullYear() !== now.getFullYear()) {
-    return `${month} ${day}, ${date.getFullYear()}`;
-  }
-  return `${month} ${day}`;
+  return date.toLocaleDateString(viewLocale, {
+    day: "numeric",
+    month: "short",
+    ...(date.getFullYear() !== now.getFullYear() && { year: "numeric" }),
+  });
 }
 
 export function bucketCompletedHistory(
